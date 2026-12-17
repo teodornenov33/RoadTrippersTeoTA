@@ -1,9 +1,9 @@
-import { test, expect } from '../../src/fixtures/test';
-import { sampleTrip, uniqueTripName } from '../../src/test-data/trips';
+import { test, expect } from '../../fixtures/test';
+import { sampleTrip, uniqueTripName } from '../../test-data/trips';
 
 async function createQuickStartTrip(
-  homePage: import('../../src/pages/HomePage').HomePage,
-  tripPlannerPage: import('../../src/pages/TripPlannerPage').TripPlannerPage,
+  homePage: import('../../pages/HomePage').HomePage,
+  tripPlannerPage: import('../../pages/TripPlannerPage').TripPlannerPage,
 ): Promise<void> {
   await homePage.startQuickStartTrip(sampleTrip.start, sampleTrip.destination);
   await tripPlannerPage.finishQuickStartFlow();

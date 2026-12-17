@@ -1,6 +1,6 @@
 # Roadtrippers — Playwright + TypeScript
 
-A focused, local Playwright + TypeScript automation sample for Roadtrippers.
+A focused, local Playwright + TypeScript automation sample for Roadtrippers. The project demonstrates a maintainable test structure and concentrates on the product's primary purpose: planning and managing a road trip.
 
 ## Automated coverage
 
@@ -15,7 +15,9 @@ The project contains **6 trip-planning tests**:
 | 5 | Rename the trip |
 | 6 | Reopen a trip and verify its itinerary |
 
-The tests do not purchase memberships, start trials, send invitations or book places.
+The tests do not purchase memberships, start trials, send invitations, book places, or delete trips.
+
+**Important side-effect note:** the current scenarios create trips and edit trip data while signed in. Roadtrippers may automatically synchronize those changes to the account; the project cannot guarantee that planner actions remain local or unsaved. Each test can leave a sample trip in the selected account. Use a dedicated test account and inspect the first headed run before deciding whether to run against production.
 
 ## Requirements
 
@@ -31,40 +33,48 @@ npm install
 npx playwright install
 ```
 
+Copy `.env.example` to `.env`, then configure the target URLs and credentials. `.env` is ignored by Git and must remain local.
+
 ```dotenv
 TEST_ENV=test
 
-BASE_URL_TEST=https://test-roadtrippers.com
-PLANNER_URL_TEST=https://test-maps.roadtrippers.com
+BASE_URL_TEST=https://your-test-website.example
+PLANNER_URL_TEST=https://your-test-planner.example
+ROADTRIPPERS_USERNAME_TEST=your-test-username-or-email
+ROADTRIPPERS_PASSWORD_TEST=your-test-password
 
-BASE_URL_STAGE=https://stage-roadtrippers.com
-PLANNER_URL_STAGE=https://stage-maps.roadtrippers.com
+BASE_URL_STAGE=https://your-stage-website.example
+PLANNER_URL_STAGE=https://your-stage-planner.example
+ROADTRIPPERS_USERNAME_STAGE=your-stage-username-or-email
+ROADTRIPPERS_PASSWORD_STAGE=your-stage-password
 
 BASE_URL_PROD=https://roadtrippers.com
 PLANNER_URL_PROD=https://maps.roadtrippers.com
+ROADTRIPPERS_USERNAME_PROD=your-production-test-username-or-email
+ROADTRIPPERS_PASSWORD_PROD=your-production-test-password
 ```
 
-Select the target environment in `.env` with `TEST_ENV=test`, `TEST_ENV=stage`, or `TEST_ENV=prod` in `.env`. The test environment is the default when `TEST_ENV` is omitted.
+Replace the test and stage placeholder URLs with your actual environments. Select the target with `TEST_ENV=test`, `TEST_ENV=stage`, or `TEST_ENV=prod` in `.env`. The test environment is the default when `TEST_ENV` is omitted.
 
-## Sign in once per environment
+### Where credentials are stored
 
-Authentication state is stored separately so that a test account or cookies from one environment are not accidentally reused in another:
+Store only local credentials in `.env` using the environment-specific variable names above. Do not put credentials in TypeScript files, test data, `package.json`, or source control. The `.gitignore` already excludes `.env` and `.env.*`, while keeping `.env.example` available as a template. Never paste the real password into a commit or project issue.
 
-```powershell
-npm run auth:setup:test
-npm run auth:setup:stage
-npm run auth:setup:prod
-```
+If you use the same test account across environments, you can reuse the same values for the corresponding environment variables in your local `.env`. Prefer separate accounts where the environments are genuinely separate.
 
-Each command opens a browser. Sign in with the dedicated account for that environment, confirm that both the website and map planner are authenticated, and press Enter in the terminal. The resulting session files are:
+## Login fixture
 
-```text
-playwright/.auth/test.json
-playwright/.auth/stage.json
-playwright/.auth/prod.json
-```
+The shared fixture in `fixtures/test.ts` exposes `authenticatedPage`. Before each test, it:
 
-Run the corresponding setup command again when that environment's session expires.
+1. Reads the username and password for the selected `TEST_ENV` from environment variables.
+2. Opens the Roadtrippers planner login page (`/login` under the selected `PLANNER_URL`).
+3. Enters the credentials and submits the login form through the UI.
+4. Confirms the browser has left the login route.
+5. Provides the authenticated `Page` to the homepage and trip-planner page objects.
+
+Tests don't need to repeat the login steps. They import the shared `test` object from `fixtures/test.ts`; the page-object fixtures depend on `authenticatedPage`, so login happens before test actions begin. A fresh browser context is used per test, which means the UI login is performed for each test.
+
+The login page object uses accessible roles and labels based on the Roadtrippers login screen. If the site changes its login form or an additional verification step is presented, update `pages/LoginPage.ts` after inspecting the headed browser run.
 
 ## Run tests
 
@@ -94,43 +104,45 @@ npm run typecheck
 npm run report
 ```
 
-For the first run in any environment, use headed mode to verify the planner's actual labels, selectors, authentication state, and save behaviour. The current default test command runs Chromium sequentially with one worker. Cross-browser tests are opt-in and may create separate test trips in each browser session.
+For the first run in any environment, use headed mode to verify the login flow, planner's actual labels, selectors, authentication state, and save behaviour. The current default test command runs Chromium sequentially with one worker. Cross-browser tests are opt-in and may create separate test trips in each browser session.
 
 ## Project structure
 
 ```text
-src/
-  fixtures/                 Shared Playwright fixtures
-  pages/                    Homepage and trip-planner page objects
-  test-data/                Reusable sample trip data
+fixtures/
+  test.ts                 Shared authenticated and page-object fixtures
+pages/
+  HomePage.ts             Homepage trip-launcher page object
+  LoginPage.ts            Login page object
+  TripPlannerPage.ts      Map and itinerary page object
+test-data/
+  trips.ts                Reusable sample trip data
 tests/
-  trip-planning/            Six core trip-planning test cases
-scripts/
-  save-auth-state.mjs       Per-environment manual sign-in and storage-state setup
-playwright/
-  .auth/                    Environment-specific saved sessions (git-ignored)
-playwright.config.ts        Environment and browser configuration
-TEST_STRATEGY.md            Scope, scenarios, data and known limitations
-README.md                   Setup and execution instructions
+  trip-planning/
+    trip-planning.spec.ts  Six core trip-planning test cases
+playwright.config.ts      Environment and browser configuration
+TEST_STRATEGY.md          Scope, scenarios, data and known limitations
+README.md                 Setup and execution instructions
 ```
 
 ## Project design
 
+The project keeps Playwright fixtures, page objects, and test data in clearly named top-level folders. There is no extra `src/` wrapper, so the main automation files are easy to find from the repository root.
+
 - **Test cases** describe the user journeys and assertions.
-- **Page objects** encapsulate interactions with the homepage launcher and trip planner.
-- **Fixtures** provide reusable page objects to each test.
+- **Page objects** encapsulate login, homepage launcher and map planner interactions.
+- **Fixtures** authenticate the browser and provide reusable page objects to tests.
 - **Test data** centralizes deterministic route locations and unique trip names.
-- **Environment configuration** selects URLs and isolated authentication state without changing the test code.
+- **Environment configuration** selects URLs and isolated credentials without changing test code.
 
 ## Locator calibration
 
-Roadtrippers' planner is a separate interactive web application. The initial locators use accessible names and controls described in Roadtrippers' desktop trip-planning guide. The planner's live DOM still needs validation in a headed run using the dedicated account. Prefer accessible roles and labels; add a `data-testid` only when a reliable semantic locator is not available.
+Roadtrippers' planner is a separate interactive web application. The initial locators use accessible names and controls described in Roadtrippers' desktop trip-planning guide. The planner's live DOM still needs confirmation in a headed run using the dedicated account. Prefer accessible roles and labels; add a `data-testid` only when a reliable semantic locator is not available.
 
 ## Safety and data handling
 
 - Use a dedicated test account and synthetic trip data in each environment.
 - The suite does not run checkout, subscriptions, bookings, invitations, or trip deletion.
 - Trip creation, waypoint changes, and renaming may be saved automatically by the application. Treat them as persistent account changes unless a manual run proves otherwise.
-- Each test creates its own sample trip and does not clean it up automatically.
-- Do not commit `.env`, credentials, cookies, or any file under `playwright/.auth/`.
+- Never commit `.env`, credentials, cookies, or any authentication state.
 - Treat traces, screenshots, videos, and HTML reports as potentially sensitive.

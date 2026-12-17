@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.6.0
+
+- Flattened the project structure by moving fixtures, page objects, and test data out of `src/` into clearly named top-level folders.
+- Updated test imports, TypeScript includes, and README project structure.
+
+## 1.5.0
+
+- Added a dedicated Roadtrippers `LoginPage` page object.
+- Added an `authenticatedPage` fixture that logs in before each test.
+- Added per-environment username/password variables to `.env.example`.
+- Removed the manual storage-state setup script and saved-auth-state dependency.
+- Updated setup documentation and TypeScript module resolution to `NodeNext`.
+
 ## 1.4.0
 
 - Refocused the project documentation and configuration on local test execution, the six trip-planning scenarios, and maintainable project structure.
@@ -20,11 +33,3 @@
 - Added manual authenticated-session setup using a dedicated test account.
 - Made Chromium sequential the default to reduce write traffic; kept Firefox and WebKit as opt-in runs.
 - Removed the unsupported assumption that the `/get-started/` page is a meaningful user-navigation path.
-
-## 1.5.0
-
-- Added a dedicated Roadtrippers `LoginPage` page object.
-- Added an `authenticatedPage` fixture that logs in before each test.
-- Added per-environment username/password variables to `.env.example`.
-- Removed the manual storage-state setup script and saved-auth-state dependency.
-- Updated setup documentation and TypeScript module resolution to `NodeNext`.
