@@ -1,30 +1,27 @@
 # Roadtrippers — Playwright + TypeScript
 
-A focused, local Playwright + TypeScript automation sample for Roadtrippers. The project demonstrates a maintainable test structure and concentrates on the product's primary purpose: planning and managing a road trip.
+A focused, local Playwright + TypeScript automation sample for Roadtrippers. The project concentrates on its primary workflow: creating a road trip and managing its route while signed out.
 
 ## Automated coverage
 
-The project contains **6 trip-planning tests**:
+The project contains **4 unauthenticated trip-planning tests**:
 
 | Test | User journey |
 |---|---|
-| 1 | Start a Quick Start trip with an origin and destination |
-| 2 | Search for and add a waypoint |
-| 3 | Remove a waypoint while keeping the route endpoints |
-| 4 | Reorder waypoints in the itinerary |
-| 5 | Rename the trip |
-| 6 | Reopen a trip and verify its itinerary |
+| 1 | Create a trip with a starting point and destination |
+| 2 | Search for and add one waypoint |
+| 3 | Remove the waypoint while keeping both route endpoints |
+| 4 | Replace the waypoint with a different place |
 
-The tests do not purchase memberships, start trials, send invitations, book places, or delete trips.
+The scenarios stay within the Free plan's observed three-point route limit: one origin, one destination and one intermediate stop. The suite does not attempt waypoint reordering, trip renaming, saved-trip reopening or account-based persistence.
 
-**Important side-effect note:** the current scenarios create trips and edit trip data while signed in. Roadtrippers may automatically synchronize those changes to the account; the project cannot guarantee that planner actions remain local or unsaved. Each test can leave a sample trip in the selected account. Use a dedicated test account and inspect the first headed run before deciding whether to run against production.
+The tests do not sign in, purchase memberships, start trials, send invitations, book places, or delete trips. They create and edit routes in an anonymous browser session; persistence beyond that session is not part of the assertions.
 
 ## Requirements
 
 - Node.js 22 or newer
 - npm
 - VS Code (recommended)
-- A dedicated account for each environment where authentication is required
 
 ## Setup
 
@@ -33,48 +30,15 @@ npm install
 npx playwright install
 ```
 
-Copy `.env.example` to `.env`, then configure the target URLs and credentials. `.env` is ignored by Git and must remain local.
+Copy `.env.example` to `.env`, then configure the target URLs. `.env` is ignored by Git and must remain local.
 
 ```dotenv
-TEST_ENV=test
-
-BASE_URL_TEST=https://your-test-website.example
-PLANNER_URL_TEST=https://your-test-planner.example
-ROADTRIPPERS_USERNAME_TEST=your-test-username-or-email
-ROADTRIPPERS_PASSWORD_TEST=your-test-password
-
-BASE_URL_STAGE=https://your-stage-website.example
-PLANNER_URL_STAGE=https://your-stage-planner.example
-ROADTRIPPERS_USERNAME_STAGE=your-stage-username-or-email
-ROADTRIPPERS_PASSWORD_STAGE=your-stage-password
-
+TEST_ENV=prod
 BASE_URL_PROD=https://roadtrippers.com
 PLANNER_URL_PROD=https://maps.roadtrippers.com
-ROADTRIPPERS_USERNAME_PROD=your-production-test-username-or-email
-ROADTRIPPERS_PASSWORD_PROD=your-production-test-password
 ```
 
-Replace the test and stage placeholder URLs with your actual environments. Select the target with `TEST_ENV=test`, `TEST_ENV=stage`, or `TEST_ENV=prod` in `.env`. The test environment is the default when `TEST_ENV` is omitted.
-
-### Where credentials are stored
-
-Store only local credentials in `.env` using the environment-specific variable names above. Do not put credentials in TypeScript files, test data, `package.json`, or source control. The `.gitignore` already excludes `.env` and `.env.*`, while keeping `.env.example` available as a template. Never paste the real password into a commit or project issue.
-
-If you use the same test account across environments, you can reuse the same values for the corresponding environment variables in your local `.env`. Prefer separate accounts where the environments are genuinely separate.
-
-## Login fixture
-
-The shared fixture in `fixtures/test.ts` exposes `authenticatedPage`. Before each test, it:
-
-1. Reads the username and password for the selected `TEST_ENV` from environment variables.
-2. Opens the Roadtrippers planner login page (`/login` under the selected `PLANNER_URL`).
-3. Enters the credentials and submits the login form through the UI.
-4. Confirms the browser has left the login route.
-5. Provides the authenticated `Page` to the homepage and trip-planner page objects.
-
-Tests don't need to repeat the login steps. They import the shared `test` object from `fixtures/test.ts`; the page-object fixtures depend on `authenticatedPage`, so login happens before test actions begin. A fresh browser context is used per test, which means the UI login is performed for each test.
-
-The login page object uses accessible roles and labels based on the Roadtrippers login screen. If the site changes its login form or an additional verification step is presented, update `pages/LoginPage.ts` after inspecting the headed browser run.
+The project retains `test`, `stage` and `prod` environment selection. Replace the test and stage placeholder URLs with the actual URLs for environments you are authorized to use. The test environment is selected by default when `TEST_ENV` is omitted.
 
 ## Run tests
 
@@ -92,7 +56,7 @@ npm run test:headed
 npm run test:headed:stage
 npm run test:headed:prod
 
-# Interactive runner / debugger use TEST_ENV from .env
+# Interactive runner / debugger
 npm run test:ui
 npm run test:debug
 
@@ -104,45 +68,45 @@ npm run typecheck
 npm run report
 ```
 
-For the first run in any environment, use headed mode to verify the login flow, planner's actual labels, selectors, authentication state, and save behaviour. The current default test command runs Chromium sequentially with one worker. Cross-browser tests are opt-in and may create separate test trips in each browser session.
+For the first run in any environment, use headed mode to confirm the public homepage flow, overlays, planner labels and selectors. Chromium runs sequentially by default with one worker. Cross-browser tests are opt-in.
 
 ## Project structure
 
 ```text
 fixtures/
-  test.ts                 Shared authenticated and page-object fixtures
+  test.ts                  Page-object fixtures; no authentication
 pages/
-  HomePage.ts             Homepage trip-launcher page object
-  LoginPage.ts            Login page object
-  TripPlannerPage.ts      Map and itinerary page object
+  HomePage.ts              Homepage trip launcher and autocomplete
+  TripPlannerPage.ts       Map and itinerary interactions
+utils/
+  overlays.ts              Shared cookie-banner and promotional-popup helpers
 test-data/
-  trips.ts                Reusable sample trip data
+  trips.ts                 Reusable sample route locations
 tests/
   trip-planning/
-    trip-planning.spec.ts  Six core trip-planning test cases
-playwright.config.ts      Environment and browser configuration
-TEST_STRATEGY.md          Scope, scenarios, data and known limitations
-README.md                 Setup and execution instructions
+    trip-planning.spec.ts  Four anonymous trip-planning test cases
+playwright.config.ts       Environment and browser configuration
+TEST_STRATEGY.md           Scope, scenarios, data and known limitations
+README.md                  Setup and execution instructions
 ```
 
 ## Project design
 
-The project keeps Playwright fixtures, page objects, and test data in clearly named top-level folders. There is no extra `src/` wrapper, so the main automation files are easy to find from the repository root.
-
-- **Test cases** describe the user journeys and assertions.
-- **Page objects** encapsulate login, homepage launcher and map planner interactions.
-- **Fixtures** authenticate the browser and provide reusable page objects to tests.
-- **Test data** centralizes deterministic route locations and unique trip names.
-- **Environment configuration** selects URLs and isolated credentials without changing test code.
+- **Test cases** describe the four user journeys and their assertions.
+- **Page objects** encapsulate homepage and map-planner interactions.
+- **Utilities** handle shared OneTrust cookie-banner and Customer.io promotional-popup overlays on both the homepage and map application.
+- **Fixtures** create reusable page objects on Playwright's isolated page for each test. No login or account credentials are required.
+- **Test data** centralizes public route locations.
+- **Environment configuration** selects the homepage and planner URLs without changing test code.
 
 ## Locator calibration
 
-Roadtrippers' planner is a separate interactive web application. The initial locators use accessible names and controls described in Roadtrippers' desktop trip-planning guide. The planner's live DOM still needs confirmation in a headed run using the dedicated account. Prefer accessible roles and labels; add a `data-testid` only when a reliable semantic locator is not available.
+Roadtrippers' planner is a separate interactive web application. The page-object locators reflect the public flow and controls identified during manual exploration, but the live DOM should still be confirmed in a headed run. Prefer accessible roles and labels; use a specific `data-testid` only when a reliable semantic locator is unavailable.
 
 ## Safety and data handling
 
-- Use a dedicated test account and synthetic trip data in each environment.
-- The suite does not run checkout, subscriptions, bookings, invitations, or trip deletion.
-- Trip creation, waypoint changes, and renaming may be saved automatically by the application. Treat them as persistent account changes unless a manual run proves otherwise.
-- Never commit `.env`, credentials, cookies, or any authentication state.
-- Treat traces, screenshots, videos, and HTML reports as potentially sensitive.
+- Use synthetic route locations and only environments where you are authorized to run automated tests.
+- The suite does not run checkout, subscriptions, bookings, invitations, trip deletion or account settings.
+- Anonymous trip state may be handled differently by the application; the tests do not assert persistence after the browser context closes.
+- Never commit `.env`, credentials, cookies or authentication state.
+- Treat traces, screenshots, videos and HTML reports as potentially sensitive.

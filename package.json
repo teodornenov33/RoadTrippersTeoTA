@@ -2,7 +2,7 @@
   "name": "roadtrippers-playwright",
   "version": "1.6.0",
   "private": true,
-  "description": "A focused local Playwright + TypeScript test project for Roadtrippers trip planning with UI-based login fixtures.",
+  "description": "A focused local Playwright + TypeScript project for anonymous Roadtrippers trip-planning tests.",
   "engines": {
     "node": ">=22"
   },

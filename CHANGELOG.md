@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Removed the login page object and authenticated fixture; trip-planning tests now run signed out.
+- Reduced the suite to four anonymous journeys: create a route, add a waypoint, remove it and replace it.
+- Removed account-dependent scenarios for waypoint reordering, trip renaming and saved-trip reopening.
+- Updated sample route data and documentation for the observed three-point Free-plan limit.
+- Added shared utilities for cookie-banner acceptance and promotional-modal dismissal; both homepage and map-page flows use them.
+- Removed login credentials from `.env.example`.
+
 ## 1.6.0
 
 - Flattened the project structure by moving fixtures, page objects, and test data out of `src/` into clearly named top-level folders.
