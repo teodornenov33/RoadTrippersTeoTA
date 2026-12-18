@@ -137,7 +137,7 @@ export async function addStopToTripPlanStep(
   place: string,
 ): Promise<void> {
   await test.step(`Add ${place} as a middle stop`, async () => {
-    await test.step('Open the Search for a stop control', async () => {
+    await test.step('Open the Search for a stops control', async () => {
       await openStopSearch(tripPlannerPage);
     });
 

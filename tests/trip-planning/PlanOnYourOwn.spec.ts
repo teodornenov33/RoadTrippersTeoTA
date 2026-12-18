@@ -47,6 +47,7 @@ test.describe('Unauthenticated user - plan on your own', () => {
     const tripPlannerPage = await createQuickStartTrip(homePage);
 
     await addStopToTripPlanStep(tripPlannerPage, sampleTrip.firstStop);
+    await tripPlannerPage.page.waitForTimeout(5000);
     await replaceStopInTripPlanStep(
       tripPlannerPage,
       sampleTrip.firstStop,

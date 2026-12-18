@@ -7,25 +7,54 @@ export function getTripPlannerUrl(tripPlannerPage: TripPlannerPage): string {
   return tripPlannerPage.page.url();
 }
 
+/** Returns the primary place labels rendered in the itinerary waypoint list. */
+function getTripPlanWaypointLabels(
+  tripPlannerPage: TripPlannerPage,
+): Locator {
+  return tripPlannerPage.page
+    .locator('.itinerary .waypoint-list')
+    .getByTestId('itinerary-waypoint')
+    .getByTestId('itinerary-waypoint__label--primary');
+}
+
+/** Matches a place by its main name, allowing the full address after it. */
+function getPlacePattern(place: string): RegExp {
+  const mainName = place.split(',')[0].trim();
+
+  return new RegExp(
+    `^${escapeRegExp(mainName)}(?:$|[,\\s])`,
+    'i',
+  );
+}
+
 /** Creates a visible place-name locator for a waypoint in the trip plan. */
 export function getPlaceLabel(
   tripPlannerPage: TripPlannerPage,
   place: string,
 ): Locator {
-  const mainName = place.split(',')[0].trim();
-  return tripPlannerPage.page
-    .getByText(new RegExp(`^${escapeRegExp(mainName)}(?:$|[,\\s])`, 'i'))
-    .filter({ visible: true })
-    .first();
+  return getTripPlanWaypointLabels(tripPlannerPage).filter({
+    hasText: getPlacePattern(place),
+  });
 }
 
 /** Opens the stop search panel from the map planner. */
-export async function openStopSearch(tripPlannerPage: TripPlannerPage): Promise<void> {
+export async function openStopSearch(
+  tripPlannerPage: TripPlannerPage,
+): Promise<void> {
   await tripPlannerPage.addStopButton.click();
   await expect(tripPlannerPage.searchForStopButton).toBeVisible();
-  await tripPlannerPage.searchForStopButton.click();
-  await expect(tripPlannerPage.searchForPlaceInput).toBeVisible();
+
+  // Avoid pointer interception from discover cards.
+  await tripPlannerPage.searchForStopButton.press('Enter');
+
+  await expect(tripPlannerPage.searchForPlaceInput).toBeFocused();
 }
+// export async function openStopSearch(tripPlannerPage: TripPlannerPage): Promise<void> {
+//   await tripPlannerPage.addStopButton.click();
+//   await expect(tripPlannerPage.searchForStopButton).toBeVisible();
+//   await tripPlannerPage.searchForStopButton.click();
+//   await expect(tripPlannerPage.searchForPlaceInput).toBeVisible();
+// }
 
 /** Searches for an exact city/state result and clicks its own Add to trip button. */
 export async function searchAndSelectPlace(
@@ -75,21 +104,15 @@ export async function assertStopDisplayedBetweenEndpoints(
   tripPlannerPage: TripPlannerPage,
   stop: string,
 ): Promise<void> {
-  const getTripPlanPlaceLabel = (place: string): Locator => {
-    const mainName = place.split(',')[0].trim();
-
-    return tripPlannerPage.page
-      .locator('.itinerary .waypoint-list')
-      .getByTestId('itinerary-waypoint')
-      .getByTestId('itinerary-waypoint__label--primary')
-      .filter({
-        hasText: new RegExp(`^${escapeRegExp(mainName)}(?:$|[,\\s])`, 'i'),
-      });
-  };
-
-  const startingPoint = getTripPlanPlaceLabel(tripPlannerPage.startingPointName);
-  const stopLabel = getTripPlanPlaceLabel(stop);
-  const destination = getTripPlanPlaceLabel(tripPlannerPage.destinationName);
+  const startingPoint = getPlaceLabel(
+    tripPlannerPage,
+    tripPlannerPage.startingPointName,
+  );
+  const stopLabel = getPlaceLabel(tripPlannerPage, stop);
+  const destination = getPlaceLabel(
+    tripPlannerPage,
+    tripPlannerPage.destinationName,
+  );
 
   await expect(startingPoint).toBeVisible();
   await expect(stopLabel, `${stop} should be visible in the trip plan`).toBeVisible();
@@ -143,10 +166,14 @@ export async function removeSelectedWaypoint(
   }
 }
 
-/** Asserts that the trip plan endpoints are visible. */
+/** Asserts that both trip plan endpoints are visible in the itinerary. */
 export async function assertTripPlanEndpointsVisible(
   tripPlannerPage: TripPlannerPage,
 ): Promise<void> {
-  await expect(getPlaceLabel(tripPlannerPage, tripPlannerPage.startingPointName)).toBeVisible();
-  await expect(getPlaceLabel(tripPlannerPage, tripPlannerPage.destinationName)).toBeVisible();
+  await expect(
+    getPlaceLabel(tripPlannerPage, tripPlannerPage.startingPointName),
+  ).toBeVisible();
+  await expect(
+    getPlaceLabel(tripPlannerPage, tripPlannerPage.destinationName),
+  ).toBeVisible();
 }
