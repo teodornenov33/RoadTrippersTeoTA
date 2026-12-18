@@ -1,25 +1,34 @@
-import { test, expect } from '../../fixtures/test';
+import { test } from '../../fixtures/test';
 import type { HomePage } from '../../pages/HomePage';
 import { TripPlannerPage } from '../../pages/TripPlannerPage';
+import { mockTripDetailsApi } from '../../utils/apiMocks';
+import {
+  addStopToTripPlanStep,
+  finishTripPlannerQuickStart,
+  replaceStopInTripPlanStep,
+  verifyPlannerUrlStep,
+  verifyTripPlanEndpointsStep,
+} from '../../test-steps/tripPlannerSteps';
 import { sampleTrip } from '../../test-data/trips';
 
 async function createQuickStartTrip(homePage: HomePage): Promise<TripPlannerPage> {
+  // Register context-level API mocks before the planner popup is opened.
+  // This avoids missing a trip-details GET sent during the popup's initial load.
+  const mockDiagnostics = await mockTripDetailsApi(homePage.page);
+
   const plannerTab = await test.step(
     'Create a trip from the homepage and open the planner tab',
     async () =>
       homePage.startQuickStartTrip(sampleTrip.start, sampleTrip.destination),
   );
 
-  const tripPlannerPage = new TripPlannerPage(plannerTab);
-  await tripPlannerPage.finishQuickStartFlow();
+  const tripPlannerPage = new TripPlannerPage(
+    plannerTab,
+    sampleTrip.start,
+    sampleTrip.destination,
+  );
+  await finishTripPlannerQuickStart(tripPlannerPage, mockDiagnostics);
   return tripPlannerPage;
-}
-
-async function expectTripStartAndEndPoints(tripPlannerPage: TripPlannerPage): Promise<void> {
-  await test.step('Verify the starting point and destination are present', async () => {
-    await expect(tripPlannerPage.getPlaceLabel(sampleTrip.start)).toBeVisible();
-    await expect(tripPlannerPage.getPlaceLabel(sampleTrip.destination)).toBeVisible();
-  });
 }
 
 test.describe('Unauthenticated user - plan on your own', () => {
@@ -28,15 +37,8 @@ test.describe('Unauthenticated user - plan on your own', () => {
   }) => {
     const tripPlannerPage = await createQuickStartTrip(homePage);
 
-    await test.step('Verify the planner opened on the map application', async () => {
-      const plannerURL = process.env.PLANNER_URL;
-      expect(plannerURL, 'PLANNER_URL should be configured').toBeTruthy(); //Add this to a global setup, this doesn't belong in a test
-      expect(new URL(tripPlannerPage.currentUrl()).origin).toBe(
-        new URL(plannerURL!).origin,
-      );
-    });
-
-    await expectTripStartAndEndPoints(tripPlannerPage);
+    await verifyPlannerUrlStep(tripPlannerPage);
+    await verifyTripPlanEndpointsStep(tripPlannerPage);
   });
 
   test('Unauthenticated user - plan on your own - adds an initial stop and replaces it with a different location while preserving the route endpoints', async ({
@@ -44,21 +46,15 @@ test.describe('Unauthenticated user - plan on your own', () => {
   }) => {
     const tripPlannerPage = await createQuickStartTrip(homePage);
 
-    await test.step(`Add ${sampleTrip.firstStop} as the initial stop`, async () => {
-      await tripPlannerPage.addStop(sampleTrip.firstStop);
-    });
-
-    await tripPlannerPage.replaceStop(
+    await addStopToTripPlanStep(tripPlannerPage, sampleTrip.firstStop);
+    await replaceStopInTripPlanStep(
+      tripPlannerPage,
       sampleTrip.firstStop,
       sampleTrip.replacementStop,
     );
 
-    await test.step('Verify the trip contains only the replacement stop, along with the starting point and destination', async () => {
-      await expectTripStartAndEndPoints(tripPlannerPage);
-      await expect(tripPlannerPage.getPlaceLabel(sampleTrip.firstStop)).toBeHidden();
-      await expect(
-        tripPlannerPage.getPlaceLabel(sampleTrip.replacementStop),
-      ).toBeVisible();
+    await test.step('Verify the trip plan endpoints remain visible after replacing the stop', async () => {
+      await verifyTripPlanEndpointsStep(tripPlannerPage);
     });
   });
 });

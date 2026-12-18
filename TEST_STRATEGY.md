@@ -2,7 +2,7 @@
 
 ## Objective
 
-Demonstrate maintainable Playwright + TypeScript automation against Roadtrippers' central workflow: creating a road-trip route and managing its itinerary. Tests are grouped by the trip-planning approach and currently exercise the public planner without signing in.
+Demonstrate maintainable Playwright + TypeScript automation against Roadtrippers' central workflow: creating a road-trip route and managing its trip plan. Tests are grouped by the trip-planning approach and currently exercise the public planner without signing in.
 
 ## Spec organization
 
@@ -18,7 +18,9 @@ Demonstrate maintainable Playwright + TypeScript automation against Roadtrippers
 | 1 | Create a trip | The planner opens with the selected origin and destination |
 | 2 | Add an initial waypoint, then replace it | The original stop is gone, the replacement appears, and origin/destination remain |
 
-The second test first adds its initial waypoint as a separate named Playwright step. It then calls the reusable `replaceStop(currentStop, replacementStop)` page-object method, which removes the selected stop and adds the replacement under one parent step with detailed nested actions. A separate add-only test is not needed for this focused replacement journey.
+The second test first adds its initial waypoint as a separate named Playwright step. It then calls the reusable `replaceStopInTripPlanStep(currentStop, replacementStop)` function from `test-steps/tripPlannerSteps.ts`, which removes the selected stop and adds its replacement under one parent step with detailed nested actions. A separate add-only test is not needed for this focused replacement journey.
+
+Each add action now validates the mocked POST response immediately: the new waypoint ID must differ from both route endpoints, and its previous/next links must point to the existing start and final destination. It also checks that the new waypoint appears between those endpoint labels in the rendered trip plan.
 
 ## Free-plan scope
 
@@ -52,19 +54,22 @@ Authentication, saved-trip reopening, trip renaming, waypoint reordering, member
 ## Automation approach
 
 - Use Page Object Model for the homepage launcher and map planner.
-- Keep the remove-and-add sequence in a reusable `replaceStop(currentStop, replacementStop)` method so the spec describes the journey while the page object owns the interaction details.
+- Keep planner selectors, locators and page-specific context in the single `TripPlannerPage.ts` file.
+- Put named Playwright workflow steps in `test-steps/tripPlannerSteps.ts`; the spec calls these steps to describe user journeys.
+- Put reusable planner interactions and assertions used by those steps in `utils/tripPlannerUtils.ts`.
 - Add named Playwright `test.step()` sections around user-visible actions so the Playwright UI and HTML report show a readable, nested journey.
 - Use Playwright's default isolated page/context per test; do not create or reuse authenticated storage state.
 - Prefer accessible roles and labels over brittle CSS/XPath selectors; use the planner's supplied `data-test-id` attributes for the stop-search controls and exact Places autocomplete result.
 - Handle the Customer.io promotional modal, OneTrust cookie banner and planner welcome dialog through shared utilities.
-- Use route mocking for the trip-details GET where required by the test environment; this validates frontend behaviour against a captured response, not the live backend operation.
-- Assert itinerary content rather than map tiles or pixel positions.
+- Use route mocking for the trip-details GET, autocomplete GET and waypoint POST/DELETE calls to avoid Cloudflare challenge responses.
+- Match the captured add-waypoint API response contract: existing waypoint records with updated links stay in `changes.waypoints`; the newly created waypoint is returned separately as `waypoint`.
+- Assert trip-plan endpoint links and displayed order rather than map tiles or pixel positions.
 - Keep traces, screenshots and videos on failure for diagnostics.
 - Keep tests sequential by default to limit write traffic against the live service.
 
 ## Known validation gap
 
-The high-level public flow was manually verified, including the three-point limit. Some planner API calls may be intercepted with captured responses due to Cloudflare challenges. The exact accessible names and DOM structure of the interactive planner still need confirmation in a headed run. Update Page Object locators if the live UI labels differ; do not hide locator failures with broad selectors or arbitrary sleeps.
+The planner's trip-plan UI structure can change. The new displayed-order assertion compares the DOM order of the visible start, stop and destination labels; confirm this in a headed run if Roadtrippers changes the layout. The route mocks validate frontend handling against captured response shapes and do not validate live backend routing calculations.
 
 ## Reference material
 

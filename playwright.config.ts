@@ -43,7 +43,7 @@ function validateTarget(name: string, value: string | undefined): string {
 const validatedBaseOrigin = validateTarget('BASE_URL', baseURL);
 const validatedPlannerOrigin = validateTarget('PLANNER_URL', plannerURL);
 
-// Keep the selected values available to existing page objects and tests.
+// Keep the selected values available to existing page objects and test steps.
 process.env.BASE_URL = baseURL;
 process.env.PLANNER_URL = plannerURL;
 
@@ -77,8 +77,8 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
     ignoreHTTPSErrors: false,
-    // Keep Roadtrippers' Service Workers enabled for this diagnostic run.
-    // The trip API mock logs whether BrowserContext routing reaches the request.
+    // Keep Service Workers enabled: the existing context-level API mocks work
+    // with them allowed, and the test should exercise the normal browser setup.
     serviceWorkers: 'allow',
   },
   projects: [

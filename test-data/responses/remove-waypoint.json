@@ -1,0 +1,55 @@
+{
+  "waypoint": null,
+  "changes": {
+    "trip": {
+      "distance": 281.196,
+      "distance_units": "mi",
+      "id": 46817410,
+      "lock_version": 7,
+      "name": "Portland Trip",
+      "time": 10761,
+      "waypoints_count": 2
+    },
+    "legs": [
+      {
+        "distance": 281.196,
+        "encoded_polyline": "",
+        "end_waypoint_id": 460076492,
+        "id": 633804725,
+        "route_warnings": [],
+        "start_waypoint_id": 460076491,
+        "time": 10761,
+        "use_highways": null
+      }
+    ],
+    "deleted_legs": [
+      633804689,
+      633804690
+    ],
+    "waypoints": [
+      {
+        "id": 460076491,
+        "name": "Seattle, WA",
+        "next_order_waypoint_id": 460076492,
+        "page_path": "/regions/seattle-wa",
+        "prev_order_waypoint_id": null,
+        "region_id": 560,
+        "region_slug": "seattle-wa",
+        "routed": true,
+        "type": "geo"
+      },
+      {
+        "id": 460076492,
+        "name": "Portland, OR",
+        "next_order_waypoint_id": null,
+        "page_path": "/regions/portland-or",
+        "prev_order_waypoint_id": 460076491,
+        "region_id": 527,
+        "region_slug": "portland-or",
+        "routed": true,
+        "type": "geo"
+      }
+    ]
+  },
+  "errors": []
+}

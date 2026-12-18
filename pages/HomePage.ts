@@ -4,12 +4,14 @@ import { escapeRegExp } from '../utils/regex';
 
 /** Homepage trip launcher. The public homepage is the supported entry point. */
 export class HomePage {
+  readonly page: Page;
   readonly startingPointInput: Locator;
   readonly destinationInput: Locator;
   readonly planOnYourOwnOption: Locator;
   readonly goButton: Locator;
 
-  constructor(private readonly page: Page) {
+  constructor(page: Page) {
+    this.page = page;
     this.startingPointInput = page.getByRole('textbox', {
       name: /starting point|start location|from/i,
     });
@@ -97,4 +99,3 @@ export class HomePage {
     });
   }
 }
-

@@ -1,65 +1,132 @@
-import type { Page } from '@playwright/test';
+import type { Page, Request, Response, Route } from '@playwright/test';
 import capturedTripDetails from '../test-data/responses/trip-details.json';
+import { handleAutocompleteApiRequest } from './apiMocks/autocompleteApi';
+import { handleWaypointApiRequest } from './apiMocks/waypointApi';
+import { cloneJson } from './apiMocks/helpers';
+import { createInitialTripState, syncWaypointOrder } from './apiMocks/tripState';
+
+const TRIP_DETAILS_PATH = /^\/api\/v2\/trips\/(\d+)\/?$/;
+const WAYPOINTS_PATH = /^\/api\/v2\/trips\/\d+\/waypoints(?:\/\d+)?\/?$/;
+const AUTOCOMPLETE_PATH = /^\/api\/v2\/autocomplete\/?$/;
 
 export interface TripDetailsMockDiagnostics {
+  /** Resolves on the first trip-details response, even if it arrives before the test waits. */
+  waitForTripDetailsResponse(timeoutMs?: number): Promise<Response>;
   wasIntercepted(): boolean;
   interceptedUrl(): string | undefined;
+  observedApiRequests(): string[];
 }
 
 /**
- * Mocks only GET /api/v2/trips/{tripId} using the successful response captured
- * from a manual Roadtrippers session. BrowserContext routing also covers the
- * planner popup opened from the homepage. All other requests continue normally.
+ * Registers a single context-level API router before the planner popup is opened.
+ * The route applies to new pages in this BrowserContext, including the planner tab.
  */
 export async function mockTripDetailsApi(page: Page): Promise<TripDetailsMockDiagnostics> {
+  const context = page.context();
   const plannerOrigin = new URL(
-    process.env.PLANNER_URL ?? page.url(),
+    process.env.PLANNER_URL ?? 'https://maps.roadtrippers.com',
   ).origin;
-
+  const state = createInitialTripState();
+  const observedRequests: string[] = [];
   let interceptedRequestUrl: string | undefined;
+  let resolveTripDetailsResponse!: (response: Response) => void;
 
-  await page.context().route((url) => {
-    return (
-      url.origin === plannerOrigin &&
-      /^\/api\/v2\/trips\/\d+\/?$/.test(url.pathname)
-    );
-  }, async (route) => {
-    const request = route.request();
-    if (request.method() !== 'GET') {
-      await route.continue();
-      return;
-    }
-
-    const tripId = new URL(request.url()).pathname.match(
-      /^\/api\/v2\/trips\/(\d+)\/?$/,
-    )?.[1];
-
-    if (!tripId) {
-      await route.continue();
-      return;
-    }
-
-    interceptedRequestUrl = request.url();
-    console.info(`[Trip API mock] Intercepted GET ${interceptedRequestUrl}`);
-
-    // Clone the captured response so each request gets an independent body.
-    const responseBody = JSON.parse(
-      JSON.stringify(capturedTripDetails),
-    ) as typeof capturedTripDetails;
-
-    // The planner creates a fresh trip ID, so adapt the trip-level references.
-    responseBody.trip.id = Number(tripId);
-    responseBody.trip.path = `/?a5=t!${tripId}`;
-
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json; charset=utf-8',
-      body: JSON.stringify(responseBody),
-    });
+  const tripDetailsResponsePromise = new Promise<Response>((resolve) => {
+    resolveTripDetailsResponse = resolve;
   });
 
+  // Observe API traffic at the context level as well. This gives diagnostics
+  // even when a request uses a different host or does not reach our route matcher.
+  const requestListener = (request: Request): void => {
+    const requestUrl = new URL(request.url());
+    if (requestUrl.pathname.startsWith('/api/v2/')) {
+      observedRequests.push(`${request.method()} ${requestUrl.origin}${requestUrl.pathname}`);
+    }
+  };
+  context.on('request', requestListener);
+
+  // Attach before the popup exists to avoid missing an early trip-details response.
+  const responseListener = (response: Response): void => {
+    const responseUrl = new URL(response.url());
+    if (
+      responseUrl.origin === plannerOrigin &&
+      TRIP_DETAILS_PATH.test(responseUrl.pathname) &&
+      response.request().method() === 'GET'
+    ) {
+      resolveTripDetailsResponse(response);
+      context.off('response', responseListener);
+    }
+  };
+  context.on('response', responseListener);
+
+  // One route handler avoids overlapping BrowserContext.route registrations and
+  // makes it clear which API request was seen when a mock fails to match.
+  await context.route(
+    (url) => url.origin === plannerOrigin && url.pathname.startsWith('/api/v2/'),
+    async (route: Route) => {
+      const request = route.request();
+      const requestUrl = new URL(request.url());
+
+      if (request.method() === 'GET' && AUTOCOMPLETE_PATH.test(requestUrl.pathname)) {
+        await handleAutocompleteApiRequest(route);
+        return;
+      }
+
+      if (WAYPOINTS_PATH.test(requestUrl.pathname)) {
+        await handleWaypointApiRequest(route, state);
+        return;
+      }
+
+      const tripMatch = requestUrl.pathname.match(TRIP_DETAILS_PATH);
+      if (request.method() === 'GET' && tripMatch) {
+        interceptedRequestUrl = request.url();
+        const tripId = Number(tripMatch[1]);
+        console.info(`[Trip API mock] Intercepted GET ${interceptedRequestUrl}`);
+
+        const responseBody = cloneJson(capturedTripDetails) as any;
+        const orderedWaypoints = syncWaypointOrder(state.waypoints);
+        const startingWaypointId = orderedWaypoints[0]?.id ?? null;
+
+        responseBody.trip.id = tripId;
+        responseBody.trip.path = `/?a5=t!${tripId}`;
+        responseBody.trip.lock_version = state.lockVersion;
+        responseBody.trip.waypoints_count = orderedWaypoints.length;
+        responseBody.trip.first_waypoint_id = startingWaypointId;
+        responseBody.trip.first_order_waypoint_id = startingWaypointId;
+        responseBody.trip.waypoints = cloneJson(orderedWaypoints);
+        responseBody.trip.legs = cloneJson(state.legs);
+
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json; charset=utf-8',
+          body: JSON.stringify(responseBody),
+        });
+        return;
+      }
+
+      await route.continue();
+    },
+  );
+
   return {
+    waitForTripDetailsResponse: (timeoutMs = 20_000) =>
+      new Promise<Response>((resolve, reject) => {
+        const timeout = setTimeout(() => {
+          reject(
+            new Error(
+              `Timed out waiting for the trip-details response. ` +
+                `Observed planner API requests: ${observedRequests.join('; ') || '(none)'}`,
+            ),
+          );
+        }, timeoutMs);
+
+        tripDetailsResponsePromise.then((response) => {
+          clearTimeout(timeout);
+          resolve(response);
+        });
+      }),
     wasIntercepted: () => interceptedRequestUrl !== undefined,
     interceptedUrl: () => interceptedRequestUrl,
+    observedApiRequests: () => [...observedRequests],
   };
 }

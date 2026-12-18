@@ -9,7 +9,7 @@ The project currently contains **2 Plan On Your Own tests**:
 | Spec | Test | User journey |
 |---|---|---|
 | `PlanOnYourOwn.spec.ts` | Creates a trip with the selected starting point and destination | Starts a route and verifies both endpoints in the interactive map |
-| `PlanOnYourOwn.spec.ts` | Adds an initial stop, replaces it with a different location and preserves the route endpoints | Adds the first stop as its own step, then calls the reusable replacement action and verifies the final itinerary |
+| `PlanOnYourOwn.spec.ts` | Adds an initial stop, replaces it with a different location and preserves the route endpoints | Adds the first stop as its own step, then calls the reusable replacement action and verifies the final trip plan |
 
 `PlanWithAutopilot.spec.ts` is present as a separate place for future Autopilot scenarios; no Autopilot tests have been implemented yet.
 
@@ -77,16 +77,30 @@ fixtures/
   test.ts                         Page-object fixtures; no authentication
 pages/
   HomePage.ts                     Homepage trip launcher and autocomplete
-  TripPlannerPage.ts              Map and itinerary interactions
+  TripPlannerPage.ts              Planner locators, selectors and page-specific state
+test-steps/
+  tripPlannerSteps.ts              Named Playwright workflow and assertion steps
 utils/
+  tripPlannerUtils.ts              Reusable trip-planner interactions and assertions
   overlays.ts                     Shared cookie-banner and promotional-popup helpers
-  apiMocks.ts                     Reusable API response mocks
+  apiMocks.ts                     Registers the API response mocks
+  apiMocks/
+    autocompleteApi.ts             Autocomplete response mock
+    waypointApi.ts                 POST/DELETE waypoint route registration
+    addWaypoint.ts                 Add-stop response and route updates
+    removeWaypoint.ts              Remove-stop response and route updates
+    tripState.ts                   In-memory ordered trip-plan state
+    helpers.ts                     Shared mock response helpers
+    types.ts                       API mock types
   regex.ts                         Safe escaping for dynamic regular-expression matches
 test-data/
   trips.ts                         Reusable sample route locations
   responses/                       Captured API response fixtures
     trip-details.json
- tests/
+    autocomplete.json
+    add-waypoint.json
+    remove-waypoint.json
+tests/
   trip-planning/
     PlanOnYourOwn.spec.ts           Plan On Your Own scenarios (2 tests)
     PlanWithAutopilot.spec.ts       Autopilot scenarios (future coverage)
@@ -98,11 +112,12 @@ README.md                          Setup and execution instructions
 ## Project design
 
 - **Specs** are grouped by the trip-planning approach: Plan On Your Own and Plan With Autopilot.
-- **Page objects** encapsulate homepage and map-planner interactions.
-- **Utilities** handle shared overlays, API response mocking and safe regular-expression matching.
+- **Page objects** own page-specific selectors, locators and state. `TripPlannerPage.ts` is the single page object for the map planner.
+- **Test steps** in `test-steps/tripPlannerSteps.ts` contain the named Playwright workflow steps shown in the UI and report.
+- **Trip-planner utilities** in `utils/tripPlannerUtils.ts` contain reusable interactions and assertions called by one or more steps.
+- **Shared utilities** handle cookie and promotional overlays, API response mocking and safe regular-expression matching.
 - **Fixtures** create reusable page objects on Playwright's isolated page for each test. No login or account credentials are required.
 - **Test data** centralizes public route locations and captured response fixtures.
-- **Playwright steps** expose the homepage, onboarding, waypoint-search and verification actions in the test UI and report.
 - **Environment configuration** selects the homepage and planner URLs without changing test code.
 
 ## Locator calibration
