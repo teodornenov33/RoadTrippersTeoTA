@@ -1,19 +1,19 @@
 # Roadtrippers — Playwright + TypeScript
 
-A focused, local Playwright + TypeScript automation sample for Roadtrippers. The project concentrates on its primary workflow: creating a road trip and managing its route while signed out.
+A focused, local Playwright + TypeScript automation sample for Roadtrippers. The project concentrates on its primary trip-planning workflows and currently exercises the public planner without signing in.
 
 ## Automated coverage
 
-The project contains **4 unauthenticated trip-planning tests**:
+The project currently contains **2 Plan On Your Own tests**:
 
-| Test | User journey |
-|---|---|
-| 1 | Create a trip with a starting point and destination |
-| 2 | Search for and add one waypoint |
-| 3 | Remove the waypoint while keeping both route endpoints |
-| 4 | Replace the waypoint with a different place |
+| Spec | Test | User journey |
+|---|---|---|
+| `PlanOnYourOwn.spec.ts` | Creates a trip with the selected starting point and destination | Starts a route and verifies both endpoints in the interactive map |
+| `PlanOnYourOwn.spec.ts` | Adds an initial stop, replaces it with a different location and preserves the route endpoints | Adds the first stop as its own step, then calls the reusable replacement action and verifies the final itinerary |
 
-The scenarios stay within the Free plan's observed three-point route limit: one origin, one destination and one intermediate stop. The suite does not attempt waypoint reordering, trip renaming, saved-trip reopening or account-based persistence.
+`PlanWithAutopilot.spec.ts` is present as a separate place for future Autopilot scenarios; no Autopilot tests have been implemented yet.
+
+The Plan On Your Own scenarios stay within the Free plan's observed three-point route limit: one origin, one destination and one intermediate stop. The suite does not attempt waypoint reordering, trip renaming, saved-trip reopening or account-based persistence.
 
 The tests do not sign in, purchase memberships, start trials, send invitations, book places, or delete trips. They create and edit routes in an anonymous browser session; persistence beyond that session is not part of the assertions.
 
@@ -68,35 +68,41 @@ npm run typecheck
 npm run report
 ```
 
-For the first run in any environment, use headed mode to confirm the public homepage flow, overlays, planner labels and selectors. Chromium runs sequentially by default with one worker. Cross-browser tests are opt-in.
+For the first run in any environment, use headed mode to confirm the public homepage flow, overlays, planner labels and selectors. Chromium runs sequentially by default with one worker. Cross-browser tests are opt-in. The main Plan On Your Own interactions use named Playwright `test.step()` sections, so the Playwright UI and HTML report show the journey as readable action groups.
 
 ## Project structure
 
 ```text
 fixtures/
-  test.ts                  Page-object fixtures; no authentication
+  test.ts                         Page-object fixtures; no authentication
 pages/
-  HomePage.ts              Homepage trip launcher and autocomplete
-  TripPlannerPage.ts       Map and itinerary interactions
+  HomePage.ts                     Homepage trip launcher and autocomplete
+  TripPlannerPage.ts              Map and itinerary interactions
 utils/
-  overlays.ts              Shared cookie-banner and promotional-popup helpers
+  overlays.ts                     Shared cookie-banner and promotional-popup helpers
+  apiMocks.ts                     Reusable API response mocks
+  regex.ts                         Safe escaping for dynamic regular-expression matches
 test-data/
-  trips.ts                 Reusable sample route locations
-tests/
+  trips.ts                         Reusable sample route locations
+  responses/                       Captured API response fixtures
+    trip-details.json
+ tests/
   trip-planning/
-    trip-planning.spec.ts  Four anonymous trip-planning test cases
-playwright.config.ts       Environment and browser configuration
-TEST_STRATEGY.md           Scope, scenarios, data and known limitations
-README.md                  Setup and execution instructions
+    PlanOnYourOwn.spec.ts           Plan On Your Own scenarios (2 tests)
+    PlanWithAutopilot.spec.ts       Autopilot scenarios (future coverage)
+playwright.config.ts               Environment and browser configuration
+TEST_STRATEGY.md                   Scope, scenarios, data and known limitations
+README.md                          Setup and execution instructions
 ```
 
 ## Project design
 
-- **Test cases** describe the four user journeys and their assertions.
+- **Specs** are grouped by the trip-planning approach: Plan On Your Own and Plan With Autopilot.
 - **Page objects** encapsulate homepage and map-planner interactions.
-- **Utilities** handle shared OneTrust cookie-banner and Customer.io promotional-popup overlays on both the homepage and map application.
+- **Utilities** handle shared overlays, API response mocking and safe regular-expression matching.
 - **Fixtures** create reusable page objects on Playwright's isolated page for each test. No login or account credentials are required.
-- **Test data** centralizes public route locations.
+- **Test data** centralizes public route locations and captured response fixtures.
+- **Playwright steps** expose the homepage, onboarding, waypoint-search and verification actions in the test UI and report.
 - **Environment configuration** selects the homepage and planner URLs without changing test code.
 
 ## Locator calibration

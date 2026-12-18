@@ -4,6 +4,8 @@ const COOKIE_BANNER_NAME = 'Privacy';
 const COOKIE_ACCEPT_BUTTON = '#onetrust-accept-btn-handler';
 const PROMOTIONAL_MODAL = '.cio-message-visible[data-message-display-type="modal"]';
 const PROMOTIONAL_CLOSE_BUTTON = 'button[onclick*="message.dismiss"]';
+const WELCOME_MODAL_SECTION = '#onboard-modal-view';
+const WELCOME_MODAL_CLOSE_BUTTON = 'button[data-test-id="modal__button--close"]';
 
 /**
  * Accepts the OneTrust cookie banner when it is displayed.
@@ -47,6 +49,33 @@ export async function dismissPromotionalPopupIfPresent(page: Page): Promise<void
 
     await page.waitForTimeout(pollIntervalMs);
   }
+}
+
+/**
+ * Closes the first-use map onboarding dialog after the trip details have loaded.
+ * The supplied DOM identifies this dialog by #onboard-modal-view and its explicit
+ * Close button by data-test-id="modal__button--close".
+ */
+export async function dismissWelcomeDialogIfPresent(page: Page): Promise<void> {
+  const welcomeSection = page.locator(WELCOME_MODAL_SECTION);
+
+  try {
+    // The map displays this first-use dialog shortly after the trip is loaded.
+    await welcomeSection.waitFor({ state: 'visible', timeout: 5_000 });
+  } catch {
+    // Returning sessions may already have dismissed the onboarding dialog.
+    return;
+  }
+
+  const welcomeModal = welcomeSection.locator('xpath=..');
+  const closeButton = welcomeModal.locator(WELCOME_MODAL_CLOSE_BUTTON);
+
+  await expect(closeButton, 'The welcome dialog should provide a Close button').toBeVisible();
+  await closeButton.click();
+  await expect(
+    welcomeSection,
+    'The welcome dialog should close before map interaction',
+  ).toBeHidden({ timeout: 5_000 });
 }
 
 /** Runs the common cookie and marketing-overlay handlers in the expected order. */

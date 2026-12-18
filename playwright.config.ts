@@ -77,6 +77,9 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
     ignoreHTTPSErrors: false,
+    // Keep Roadtrippers' Service Workers enabled for this diagnostic run.
+    // The trip API mock logs whether BrowserContext routing reaches the request.
+    serviceWorkers: 'allow',
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
