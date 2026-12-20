@@ -47,14 +47,20 @@ export class HomePage {
     await this.selectLocation(this.destinationInput, destination, 'destination');
 
     return test.step('Open the trip planner in a new tab', async () => {
+      const plannerTabTimeout = 30_000
+      
       // Register the popup listener before clicking Go so the new tab cannot be missed.
-      const plannerTabPromise = this.page.waitForEvent('popup');
+      const plannerTabPromise = this.page.waitForEvent('popup', {
+        timeout: plannerTabTimeout,
+      });
       await this.goButton.click();
       const plannerTab = await plannerTabPromise;
 
       const plannerOrigin = new URL(process.env.PLANNER_URL!).origin;
 
-      await plannerTab.waitForURL((url) => url.origin === plannerOrigin);
+      await plannerTab.waitForURL((url) => url.origin === plannerOrigin, {
+        timeout: plannerTabTimeout,
+      });
       await plannerTab.waitForLoadState('domcontentloaded');
 
       return plannerTab;

@@ -65,7 +65,8 @@ export async function finishTripPlannerQuickStart(
         : 'The trip-details route handler did not intercept a GET request.';
       throw new Error(
         `[Trip API mock] Failed waiting for GET /api/v2/trips/{id}. ${mockStatus} ` +
-          `Observed planner API requests: ${mockDiagnostics.observedApiRequests().join('; ') || '(none)'}`,
+        `Observed Roadtrippers API requests: ${mockDiagnostics.observedApiRequests().join('; ') || '(none)'
+        }`,
         { cause: error },
       );
     }
@@ -74,15 +75,15 @@ export async function finishTripPlannerQuickStart(
     const cameFromServiceWorker = tripDetailsResponse.fromServiceWorker();
     console.info(
       `[Trip API diagnostic] status=${tripDetailsResponse.status()}, ` +
-        `mockIntercepted=${wasMocked}, fromServiceWorker=${cameFromServiceWorker}, ` +
-        `url=${tripDetailsResponse.url()}`,
+      `mockIntercepted=${wasMocked}, fromServiceWorker=${cameFromServiceWorker}, ` +
+      `url=${tripDetailsResponse.url()}`,
     );
     expect(
       wasMocked,
       'The Playwright route handler should intercept the trip-details GET. ' +
-        (cameFromServiceWorker
-          ? 'The response came from a Service Worker, which bypasses Playwright routing.'
-          : 'The route matcher did not run; check the request URL and route registration timing.'),
+      (cameFromServiceWorker
+        ? 'The response came from a Service Worker, which bypasses Playwright routing.'
+        : 'The route matcher did not run; check the request URL and route registration timing.'),
     ).toBe(true);
     expect(
       tripDetailsResponse.status(),

@@ -51,8 +51,7 @@ export async function mockTripPlannerApis(page: Page): Promise<TripDetailsMockDi
     }
 
     observedRequests.push(
-      `Observed Roadtrippers API requests: ${observedRequests.join('; ') || '(none)'
-      }`,
+      `${request.method()} ${requestUrl.origin}${requestUrl.pathname}`,
     );
   };
   context.on('request', requestListener);
@@ -127,7 +126,8 @@ export async function mockTripPlannerApis(page: Page): Promise<TripDetailsMockDi
           reject(
             new Error(
               `Timed out waiting for the trip-details response. ` +
-              `Observed planner API requests: ${observedRequests.join('; ') || '(none)'}`,
+              `Observed Roadtrippers API requests: ${observedRequests.join('; ') || '(none)'
+              }`,
             ),
           );
         }, timeoutMs);

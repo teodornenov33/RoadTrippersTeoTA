@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 const COOKIE_BANNER_NAME = 'Privacy';
 const COOKIE_ACCEPT_BUTTON = '#onetrust-accept-btn-handler';
@@ -7,21 +7,41 @@ const PROMOTIONAL_CLOSE_BUTTON = 'button[onclick*="message.dismiss"]';
 const WELCOME_MODAL_SECTION = '#onboard-modal-view';
 const WELCOME_MODAL_CLOSE_BUTTON = 'button[data-test-id="modal__button--close"]';
 
+async function waitForOptionalVisibility(
+  locator: Locator,
+  timeout = 5_000,
+): Promise<boolean> {
+  try {
+    await locator.waitFor({ state: 'visible', timeout });
+    return true;
+  } catch (error) {
+    if (error instanceof Error && error.name === 'TimeoutError') {
+      return false;
+    }
+
+    throw error;
+  }
+}
+
 /**
  * Accepts the OneTrust cookie banner when it is displayed.
  * A missing banner is treated as an already-consented or non-displayed state.
  */
 export async function acceptCookiesIfPresent(page: Page): Promise<void> {
-  const cookieBanner = page.getByRole('alertdialog', { name: COOKIE_BANNER_NAME });
+  const cookieBanner = page.getByRole('alertdialog', {
+    name: COOKIE_BANNER_NAME,
+  });
 
-  try {
-    await cookieBanner.waitFor({ state: 'visible', timeout: 5000});
-  } catch {
+  if (!(await waitForOptionalVisibility(cookieBanner))) {
     return;
   }
 
   await cookieBanner.locator(COOKIE_ACCEPT_BUTTON).click();
-  await expect(cookieBanner, 'The cookie banner should close after accepting cookies').toBeHidden();
+
+  await expect(
+    cookieBanner,
+    'The cookie banner should close after accepting cookies',
+  ).toBeHidden();
 }
 
 /**
@@ -39,7 +59,7 @@ export async function dismissPromotionalPopupIfPresent(page: Page): Promise<void
         .locator(`${PROMOTIONAL_MODAL} ${PROMOTIONAL_CLOSE_BUTTON}`)
         .first();
 
-      if (await closeButton.isVisible().catch(() => false)) {
+      if (await closeButton.isVisible()) {
         await closeButton.click();
         return;
       }
@@ -57,11 +77,7 @@ export async function dismissPromotionalPopupIfPresent(page: Page): Promise<void
 export async function dismissWelcomeDialogIfPresent(page: Page): Promise<void> {
   const welcomeSection = page.locator(WELCOME_MODAL_SECTION);
 
-  try {
-    // The map displays this first-use dialog shortly after the trip is loaded.
-    await welcomeSection.waitFor({ state: 'visible', timeout: 5000});
-  } catch {
-    // Returning sessions may already have dismissed the onboarding dialog.
+  if (!(await waitForOptionalVisibility(welcomeSection))) {
     return;
   }
 

@@ -96,7 +96,12 @@ export function createWaypoint(
   const countryName = city?.country?.name ?? 'United States';
   const regionId = requestWaypoint.region_id ?? city?.region_id ?? null;
   const regionSlug = city?.region_slug ?? city?.path?.split('/').pop() ?? null;
-  const location = requestWaypoint.location ?? city?.loc ?? [0, 0];
+  const location = requestWaypoint.location ?? city?.loc;
+  if (!location?.length) {
+    throw new Error(
+      `Missing location coordinates for "${name}". Check the autocomplete fixture.`,
+    );
+  }
   const pagePath = city?.path ?? (regionSlug ? `/regions/${regionSlug}` : null);
   const waypoint = cloneJson(addWaypointResponse.waypoint) as MockWaypoint;
 
