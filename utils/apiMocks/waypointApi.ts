@@ -1,7 +1,7 @@
 import type { Route } from '@playwright/test';
 import { handleAddWaypoint } from './addWaypoint';
 import { handleRemoveWaypoint } from './removeWaypoint';
-import type { TripMockState } from './types';
+import type { TripMockState } from './apiMocksTypes';
 
 /** Dispatches waypoint POST/DELETE requests from the shared planner API route. */
 export async function handleWaypointApiRequest(

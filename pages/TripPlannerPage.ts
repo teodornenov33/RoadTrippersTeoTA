@@ -7,13 +7,8 @@ export const TRIP_PLANNER_SELECTORS = {
   placesAutocompleteSection:
     'section[data-test-id="search-autocomplete__section--places"]',
   removeWaypointText: /remove waypoint/i,
-  confirmRemoveButton: /^(remove|confirm|yes, remove)$/i,
+  confirmRemoveButton: /^remove$/i,
 } as const;
-
-export interface TripPlanEndpointIds {
-  startingWaypointId: number;
-  destinationWaypointId: number;
-}
 
 /**
  * Page object for the Roadtrippers map planner.
@@ -31,9 +26,6 @@ export class TripPlannerPage {
   readonly confirmRemoveButton: Locator;
   readonly nextButton: Locator;
   readonly launchTripButton: Locator;
-
-  /** Endpoint IDs are populated from the initial mocked trip-details response. */
-  tripPlanEndpointIds?: TripPlanEndpointIds;
 
   constructor(
     page: Page,
@@ -54,10 +46,6 @@ export class TripPlannerPage {
       .getByRole('button', { name: TRIP_PLANNER_SELECTORS.confirmRemoveButton })
       .last();
     this.nextButton = page.getByRole('button', { name: /^next$/i }).first();
-    this.launchTripButton = page
-      .getByRole('button', { name: /^launch trip$/i })
-      .or(page.getByRole('link', { name: /^launch trip$/i }))
-      .or(page.getByText(/^launch trip$/i))
-      .last();
+    this.launchTripButton = page.getByRole('button', { name: /^launch trip$/i }).last();
   }
 }

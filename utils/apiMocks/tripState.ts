@@ -1,14 +1,14 @@
 import capturedTripDetails from '../../test-data/responses/trip-details.json';
 import addWaypointResponse from '../../test-data/responses/add-waypoint.json';
 import autocompleteResponses from '../../test-data/responses/autocomplete.json';
-import { cloneJson } from './helpers';
+import { cloneJson } from './apiMocksHelpers';
 import type {
   AutocompleteCity,
   MockLeg,
   MockWaypoint,
   TripMockState,
   WaypointRequestBody,
-} from './types';
+} from './apiMocksTypes';
 
 interface CapturedTripDetails {
   trip?: {

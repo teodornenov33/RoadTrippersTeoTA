@@ -1,5 +1,5 @@
 import type { Route } from '@playwright/test';
-import type { WaypointRequestBody } from './types';
+import type { WaypointRequestBody } from './apiMocksTypes';
 
 export function cloneJson<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;

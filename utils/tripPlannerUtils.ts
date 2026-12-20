@@ -2,12 +2,7 @@ import { expect, type Locator } from '@playwright/test';
 import { escapeRegExp } from './regex';
 import type { TripPlannerPage } from '../pages/TripPlannerPage';
 
-/** Returns the currently loaded URL for the planner page. */
-export function getTripPlannerUrl(tripPlannerPage: TripPlannerPage): string {
-  return tripPlannerPage.page.url();
-}
-
-/** Returns the primary place labels rendered in the itinerary waypoint list. */
+/** Returns the primary place labels rendered in the trip plan waypoint list. */
 function getTripPlanWaypointLabels(
   tripPlannerPage: TripPlannerPage,
 ): Locator {
@@ -49,12 +44,6 @@ export async function openStopSearch(
 
   await expect(tripPlannerPage.searchForPlaceInput).toBeFocused();
 }
-// export async function openStopSearch(tripPlannerPage: TripPlannerPage): Promise<void> {
-//   await tripPlannerPage.addStopButton.click();
-//   await expect(tripPlannerPage.searchForStopButton).toBeVisible();
-//   await tripPlannerPage.searchForStopButton.click();
-//   await expect(tripPlannerPage.searchForPlaceInput).toBeVisible();
-// }
 
 /** Searches for an exact city/state result and clicks its own Add to trip button. */
 export async function searchAndSelectPlace(
@@ -72,10 +61,10 @@ export async function searchAndSelectPlace(
   await expect(
     matchingPlaceName,
     `The Places results should contain an exact result for ${city}`,
-  ).toBeVisible({ timeout: 10_000 });
+  ).toBeVisible();
 
   const matchingPlaceRow = matchingPlaceName.locator(
-    'xpath=ancestor::div[contains(@class, "rt-autocomplete-list-item-container")]'
+    'xpath=ancestor::div[contains(@class, "rt-autocomplete-list-item-container")]',
   );
   if (state) {
     await expect(
@@ -90,13 +79,26 @@ export async function searchAndSelectPlace(
   await expect(addThisPlaceButton).toBeVisible();
   await addThisPlaceButton.click();
 
+  const addedToTripToast = tripPlannerPage.page
+    .locator('.rt-toast.success[data-test-id="toast"]')
+    .filter({ hasText: 'Added to your trip' });
+
+  await expect(
+    addedToTripToast,
+    `Roadtrippers should confirm that ${city} was added to the trip`,
+  ).toBeVisible();
+  await expect(
+    addedToTripToast,
+    `The success message for adding ${city} should disappear before continuing`,
+  ).toBeHidden();
+
   // Clear remaining search results before locating trip-plan labels. Otherwise the
   // same city can be matched in the autocomplete panel instead of the rendered plan.
   if (await tripPlannerPage.searchForPlaceInput.isVisible().catch(() => false)) {
     await tripPlannerPage.searchForPlaceInput.fill('');
   }
   await tripPlannerPage.page.keyboard.press('Escape');
-  await expect(matchingPlaceName).toBeHidden({ timeout: 5_000 });
+  await expect(matchingPlaceName).toBeHidden();
 }
 
 /** Checks that a stop is visibly positioned between the trip plan endpoints. */
@@ -166,7 +168,7 @@ export async function removeSelectedWaypoint(
   }
 }
 
-/** Asserts that both trip plan endpoints are visible in the itinerary. */
+/** Asserts that both trip plan endpoints are visible in the trip plan. */
 export async function assertTripPlanEndpointsVisible(
   tripPlannerPage: TripPlannerPage,
 ): Promise<void> {

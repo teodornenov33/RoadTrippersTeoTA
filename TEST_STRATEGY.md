@@ -15,16 +15,16 @@ Demonstrate maintainable Playwright + TypeScript automation against Roadtrippers
 
 | # | Scenario | Main assertion |
 |---:|---|---|
-| 1 | Create a trip | The planner opens with the selected origin and destination |
-| 2 | Add an initial waypoint, then replace it | The original stop is gone, the replacement appears, and origin/destination remain |
+| 1 | Create a trip | The starting point and destination are visible in the trip plan |
+| 2 | Add an initial waypoint, then replace it | The original stop disappears; the replacement appears between the route endpoints |
 
-The second test first adds its initial waypoint as a separate named Playwright step. It then calls the reusable `replaceStopInTripPlanStep(currentStop, replacementStop)` function from `test-steps/tripPlannerSteps.ts`, which removes the selected stop and adds its replacement under one parent step with detailed nested actions. A separate add-only test is not needed for this focused replacement journey.
+The second test first adds its initial waypoint as a separate named Playwright step. It then calls the reusable `replaceStopInTripPlanStep(currentStop, replacementStop)` function from `test-steps/tripPlannerSteps.ts`, which removes the selected stop and adds its replacement under one parent step with detailed nested actions. The removal is verified before the replacement is added.
 
-Each add action now validates the mocked POST response immediately: the new waypoint ID must differ from both route endpoints, and its previous/next links must point to the existing start and final destination. It also checks that the new waypoint appears between those endpoint labels in the rendered trip plan.
+Each add action waits for the success toast (`Added to your trip`) to appear and disappear before continuing. It then verifies that the added location is displayed between the starting point and destination in the trip plan. Removing a waypoint is verified by checking that its trip plan label disappears.
 
 ## Free-plan scope
 
-Manual exploration confirmed a three-point route limit in the unauthenticated flow: one starting point, one destination and one intermediate stop. The tests therefore stay within that limit. They do not attempt a fourth point or assert the wording/behaviour of an upgrade prompt because that UI has not been calibrated for automation.
+Manual exploration confirmed a three-point route limit in the unauthenticated flow: one starting point, one destination and one intermediate stop. The tests therefore stay within that limit.
 
 ## Environments
 
@@ -34,7 +34,7 @@ The project supports three targets selected by `TEST_ENV`:
 - `stage` — staging/pre-production environment.
 - `prod` — live Roadtrippers website and map planner.
 
-Each environment uses `BASE_URL_*` and `PLANNER_URL_*` settings. No account credentials or authentication state are required. The production URL is configured explicitly; no production-domain blocking guard is applied. Test and stage URLs must be filled with the actual environment URLs before use.
+Each environment uses `BASE_URL_*` and `PLANNER_URL_*` settings. `global-setup.ts` validates the selected environment and both URLs once before the test workers start, then exposes the resolved `BASE_URL` and `PLANNER_URL` values to the tests and shared utilities. No account credentials or authentication state are required. The production URL is configured explicitly; no production-domain blocking guard is applied. Test and stage URLs are placeholders and only serve as examples of the structure.
 
 ## Test data and side effects
 
@@ -54,8 +54,8 @@ Authentication, saved-trip reopening, trip renaming, waypoint reordering, member
 ## Automation approach
 
 - Use Page Object Model for the homepage launcher and map planner.
-- Keep planner selectors, locators and page-specific context in the single `TripPlannerPage.ts` file.
-- Put named Playwright workflow steps in `test-steps/tripPlannerSteps.ts`; the spec calls these steps to describe user journeys.
+- Keep planner selectors and page-specific context in the single `TripPlannerPage.ts` file.
+- Put named Playwright `test.step()` sections in `test-steps/tripPlannerSteps.ts`; the spec calls these steps to describe user journeys.
 - Put reusable planner interactions and assertions used by those steps in `utils/tripPlannerUtils.ts`.
 - Add named Playwright `test.step()` sections around user-visible actions so the Playwright UI and HTML report show a readable, nested journey.
 - Use Playwright's default isolated page/context per test; do not create or reuse authenticated storage state.
@@ -63,13 +63,13 @@ Authentication, saved-trip reopening, trip renaming, waypoint reordering, member
 - Handle the Customer.io promotional modal, OneTrust cookie banner and planner welcome dialog through shared utilities.
 - Use route mocking for the trip-details GET, autocomplete GET and waypoint POST/DELETE calls to avoid Cloudflare challenge responses.
 - Match the captured add-waypoint API response contract: existing waypoint records with updated links stay in `changes.waypoints`; the newly created waypoint is returned separately as `waypoint`.
-- Assert trip-plan endpoint links and displayed order rather than map tiles or pixel positions.
+- Assert visible trip plan labels and their displayed order rather than relying on map tiles or screenshot comparisons.
 - Keep traces, screenshots and videos on failure for diagnostics.
 - Keep tests sequential by default to limit write traffic against the live service.
 
 ## Known validation gap
 
-The planner's trip-plan UI structure can change. The new displayed-order assertion compares the DOM order of the visible start, stop and destination labels; confirm this in a headed run if Roadtrippers changes the layout. The route mocks validate frontend handling against captured response shapes and do not validate live backend routing calculations.
+The planner's trip-plan UI structure can change. The displayed-order assertion compares the vertical positions of the visible start, stop and destination labels; confirm this in a headed run if Roadtrippers changes the layout. The route mocks validate frontend handling against captured response shapes and do not validate live backend routing calculations.
 
 ## Reference material
 

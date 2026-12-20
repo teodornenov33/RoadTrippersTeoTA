@@ -1,8 +1,8 @@
 import type { Route } from '@playwright/test';
 import removeWaypointResponse from '../../test-data/responses/remove-waypoint.json';
-import { cloneJson, nextLockVersion, readRequestBody, respondWithError } from './helpers';
+import { cloneJson, nextLockVersion, readRequestBody, respondWithError } from './apiMocksHelpers';
 import { syncWaypointOrder } from './tripState';
-import type { MockLeg, TripMockState } from './types';
+import type { MockLeg, TripMockState } from './apiMocksTypes';
 
 export async function handleRemoveWaypoint(
   route: Route,

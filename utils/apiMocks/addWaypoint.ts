@@ -1,8 +1,8 @@
 import type { Route } from '@playwright/test';
 import addWaypointResponse from '../../test-data/responses/add-waypoint.json';
-import { cloneJson, nextLockVersion, readRequestBody, respondWithError } from './helpers';
+import { cloneJson, nextLockVersion, readRequestBody, respondWithError } from './apiMocksHelpers';
 import { createWaypoint, getAutocompleteCity, syncWaypointOrder } from './tripState';
-import type { MockLeg, MockWaypoint, TripMockState } from './types';
+import type { MockLeg, MockWaypoint, TripMockState } from './apiMocksTypes';
 
 export async function handleAddWaypoint(
   route: Route,

@@ -2,7 +2,7 @@ import type { Page, Request, Response, Route } from '@playwright/test';
 import capturedTripDetails from '../test-data/responses/trip-details.json';
 import { handleAutocompleteApiRequest } from './apiMocks/autocompleteApi';
 import { handleWaypointApiRequest } from './apiMocks/waypointApi';
-import { cloneJson } from './apiMocks/helpers';
+import { cloneJson } from './apiMocks/apiMocksHelpers';
 import { createInitialTripState, syncWaypointOrder } from './apiMocks/tripState';
 
 const TRIP_DETAILS_PATH = /^\/api\/v2\/trips\/(\d+)\/?$/;
@@ -23,9 +23,7 @@ export interface TripDetailsMockDiagnostics {
  */
 export async function mockTripDetailsApi(page: Page): Promise<TripDetailsMockDiagnostics> {
   const context = page.context();
-  const plannerOrigin = new URL(
-    process.env.PLANNER_URL ?? 'https://maps.roadtrippers.com',
-  ).origin;
+  const plannerOrigin = new URL(process.env.PLANNER_URL!).origin;
   const state = createInitialTripState();
   const observedRequests: string[] = [];
   let interceptedRequestUrl: string | undefined;

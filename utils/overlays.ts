@@ -15,15 +15,13 @@ export async function acceptCookiesIfPresent(page: Page): Promise<void> {
   const cookieBanner = page.getByRole('alertdialog', { name: COOKIE_BANNER_NAME });
 
   try {
-    await cookieBanner.waitFor({ state: 'visible', timeout: 1_500 });
+    await cookieBanner.waitFor({ state: 'visible'});
   } catch {
     return;
   }
 
   await cookieBanner.locator(COOKIE_ACCEPT_BUTTON).click();
-  await expect(cookieBanner, 'The cookie banner should close after accepting cookies').toBeHidden({
-    timeout: 5_000,
-  });
+  await expect(cookieBanner, 'The cookie banner should close after accepting cookies').toBeHidden();
 }
 
 /**
@@ -61,7 +59,7 @@ export async function dismissWelcomeDialogIfPresent(page: Page): Promise<void> {
 
   try {
     // The map displays this first-use dialog shortly after the trip is loaded.
-    await welcomeSection.waitFor({ state: 'visible', timeout: 5_000 });
+    await welcomeSection.waitFor({ state: 'visible'});
   } catch {
     // Returning sessions may already have dismissed the onboarding dialog.
     return;
@@ -75,7 +73,7 @@ export async function dismissWelcomeDialogIfPresent(page: Page): Promise<void> {
   await expect(
     welcomeSection,
     'The welcome dialog should close before map interaction',
-  ).toBeHidden({ timeout: 5_000 });
+  ).toBeHidden();
 }
 
 /** Runs the common cookie and marketing-overlay handlers in the expected order. */

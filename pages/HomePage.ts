@@ -13,10 +13,10 @@ export class HomePage {
   constructor(page: Page) {
     this.page = page;
     this.startingPointInput = page.getByRole('textbox', {
-      name: /starting point|start location|from/i,
+      name: /starting point/i,
     });
     this.destinationInput = page.getByRole('textbox', {
-      name: /destination|end location|to/i,
+      name: /destination/i,
     });
     this.planOnYourOwnOption = page.getByText(/plan on your own/i).first();
     this.goButton = page.getByRole('button', { name: /^go$/i });
@@ -34,7 +34,7 @@ export class HomePage {
 
   /**
    * Starts a trip from the homepage and returns the newly opened planner tab.
-   * Roadtrippers opens maps.roadtrippers.com in a separate tab after Go.
+   * Roadtrippers opens the configured planner URL in a separate tab after clicking Go.
    */
   async startQuickStartTrip(start: string, destination: string): Promise<Page> {
     await this.goto();
@@ -48,17 +48,13 @@ export class HomePage {
 
     return test.step('Open the trip planner in a new tab', async () => {
       // Register the popup listener before clicking Go so the new tab cannot be missed.
-      const plannerTabPromise = this.page.waitForEvent('popup', { timeout: 30_000 });
+      const plannerTabPromise = this.page.waitForEvent('popup');
       await this.goButton.click();
       const plannerTab = await plannerTabPromise;
 
-      const plannerHost = new URL(
-        process.env.PLANNER_URL ?? 'https://maps.roadtrippers.com',
-      ).hostname;
+      const plannerOrigin = new URL(process.env.PLANNER_URL!).origin;
 
-      await plannerTab.waitForURL((url) => url.hostname === plannerHost, {
-        timeout: 30_000,
-      });
+      await plannerTab.waitForURL((url) => url.origin === plannerOrigin);
       await plannerTab.waitForLoadState('domcontentloaded');
 
       return plannerTab;
@@ -73,7 +69,7 @@ export class HomePage {
   ): Promise<void> {
     await test.step(`Enter and select the ${fieldName}: ${location}`, async () => {
       // Roadtrippers' homepage autocomplete responds to per-character keyboard events.
-      await input.fill('');
+      // await input.fill(''); - DELETE IF TESTS PASS
       await input.pressSequentially(location, { delay: 75 });
 
       const suggestion = this.page
@@ -89,7 +85,7 @@ export class HomePage {
       await expect(
         suggestion,
         `Roadtrippers should show an autocomplete suggestion for ${location}`,
-      ).toBeVisible({ timeout: 8_000 });
+      ).toBeVisible();
       await expect(suggestion).toHaveAttribute('data-value', location);
       await suggestion.click();
       await expect(

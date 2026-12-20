@@ -16,6 +16,7 @@
   },
   "include": [
     "playwright.config.ts",
+    "global-setup.ts",
     "fixtures/**/*.ts",
     "pages/**/*.ts",
     "test-steps/**/*.ts",

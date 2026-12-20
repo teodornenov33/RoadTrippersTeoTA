@@ -7,7 +7,7 @@ import type { TripDetailsMockDiagnostics } from '../utils/apiMocks';
 import {
   assertStopDisplayedBetweenEndpoints,
   assertTripPlanEndpointsVisible,
-  getTripPlannerUrl,
+  getPlaceLabel,
   openStopSearch,
   removeSelectedWaypoint,
   selectWaypointInTripPlan,
@@ -32,17 +32,6 @@ export async function finishTripPlannerQuickStart(
   tripPlannerPage: TripPlannerPage,
   mockDiagnostics: TripDetailsMockDiagnostics,
 ): Promise<void> {
-  const plannerUrl = new URL(
-    process.env.PLANNER_URL ?? 'https://maps.roadtrippers.com',
-  );
-
-  await test.step('Open the trip-planning onboarding flow', async () => {
-    await tripPlannerPage.page.waitForURL(
-      (url) => url.hostname === plannerUrl.hostname,
-      { timeout: 30_000 },
-    );
-  });
-
   await test.step('Handle cookie and promotional overlays on the planner tab', async () => {
     await handleCommonOverlays(tripPlannerPage.page);
   });
@@ -51,7 +40,7 @@ export async function finishTripPlannerQuickStart(
     await expect(
       tripPlannerPage.nextButton,
       'The trip-length calendar should offer a Next button to skip this step',
-    ).toBeVisible({ timeout: 15_000 });
+    ).toBeVisible();
     await tripPlannerPage.nextButton.click();
   });
 
@@ -59,7 +48,7 @@ export async function finishTripPlannerQuickStart(
     await expect(
       tripPlannerPage.launchTripButton,
       'The optional stops screen should offer a Launch trip action',
-    ).toBeVisible({ timeout: 20_000 });
+    ).toBeVisible();
     await handleCommonOverlays(tripPlannerPage.page);
 
     // The context-level mocks were registered before the homepage opened the
@@ -108,21 +97,17 @@ export async function finishTripPlannerQuickStart(
     const destination = tripPlanWaypoints.find(
       (waypoint) => waypoint.next_order_waypoint_id === null,
     );
+
     expect(startingPoint, 'The initial trip plan should have a starting point').toBeDefined();
     expect(destination, 'The initial trip plan should have a final destination').toBeDefined();
     expect(startingPoint?.id).not.toBe(destination?.id);
-
-    tripPlannerPage.tripPlanEndpointIds = {
-      startingWaypointId: startingPoint!.id,
-      destinationWaypointId: destination!.id,
-    };
   });
 
   await test.step('Dismiss the first-use welcome dialog and verify the map is ready', async () => {
     await expect(
       tripPlannerPage.addStopButton,
       'The interactive map should be available after the mocked trip details load',
-    ).toBeVisible({ timeout: 30_000 });
+    ).toBeVisible();
     await dismissWelcomeDialogIfPresent(tripPlannerPage.page);
     await expect(
       tripPlannerPage.addStopButton,
@@ -137,7 +122,7 @@ export async function addStopToTripPlanStep(
   place: string,
 ): Promise<void> {
   await test.step(`Add ${place} as a middle stop`, async () => {
-    await test.step('Open the Search for a stops control', async () => {
+    await test.step('Open the Search for a stop control', async () => {
       await openStopSearch(tripPlannerPage);
     });
 
@@ -160,8 +145,13 @@ export async function removeStopFromTripPlanStep(
     await test.step(`Select ${place} in the trip plan`, async () => {
       await selectWaypointInTripPlan(tripPlannerPage, place);
     });
+
     await test.step(`Confirm removal of ${place}`, async () => {
       await removeSelectedWaypoint(tripPlannerPage);
+      await expect(
+        getPlaceLabel(tripPlannerPage, place),
+        `${place} should disappear from the trip plan after removal`,
+      ).toBeHidden();
     });
   });
 }
@@ -184,18 +174,5 @@ export async function verifyTripPlanEndpointsStep(
 ): Promise<void> {
   await test.step('Verify the starting point and destination are present', async () => {
     await assertTripPlanEndpointsVisible(tripPlannerPage);
-  });
-}
-
-/** Named assertion step for the current planner URL. */
-export async function verifyPlannerUrlStep(
-  tripPlannerPage: TripPlannerPage,
-): Promise<void> {
-  await test.step('Verify the planner opened on the map application', async () => {
-    const plannerUrl = process.env.PLANNER_URL;
-    expect(plannerUrl, 'PLANNER_URL should be configured').toBeTruthy();
-    expect(new URL(getTripPlannerUrl(tripPlannerPage)).origin).toBe(
-      new URL(plannerUrl!).origin,
-    );
   });
 }
