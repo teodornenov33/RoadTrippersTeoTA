@@ -59,15 +59,25 @@ export async function dismissPromotionalPopupIfPresent(page: Page): Promise<void
         .locator(`${PROMOTIONAL_MODAL} ${PROMOTIONAL_CLOSE_BUTTON}`)
         .first();
 
-      if (await closeButton.isVisible()) {
-        await closeButton.click();
-        return;
+      try {
+        if (await closeButton.isVisible()) {
+          await closeButton.click();
+          return;
+        }
+      } catch (error) {
+        // The third-party frame can disappear between checking and clicking.
+        if (error instanceof Error && /frame was detached/i.test(error.message)) {
+          continue;
+        }
+
+        throw error;
       }
     }
-
-    await page.waitForTimeout(pollIntervalMs);
   }
+
+  await page.waitForTimeout(pollIntervalMs);
 }
+
 
 /**
  * Closes the first-use map onboarding dialog after the trip details have loaded.
