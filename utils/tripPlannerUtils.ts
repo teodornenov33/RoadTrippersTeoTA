@@ -94,7 +94,7 @@ export async function searchAndSelectPlace(
 
   // Clear remaining search results before locating trip-plan labels. Otherwise the
   // same city can be matched in the autocomplete panel instead of the rendered plan.
-  if (await tripPlannerPage.searchForPlaceInput.isVisible().catch(() => false)) {
+  if (await tripPlannerPage.searchForPlaceInput.isVisible()) {
     await tripPlannerPage.searchForPlaceInput.fill('');
   }
   await tripPlannerPage.page.keyboard.press('Escape');
@@ -163,7 +163,7 @@ export async function removeSelectedWaypoint(
     tripPlannerPage.page.off('dialog', acceptDialog);
   }
 
-  if (await tripPlannerPage.confirmRemoveButton.isVisible().catch(() => false)) {
+  if (await tripPlannerPage.confirmRemoveButton.isVisible()) {
     await tripPlannerPage.confirmRemoveButton.click();
   }
 }

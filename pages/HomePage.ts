@@ -69,7 +69,6 @@ export class HomePage {
   ): Promise<void> {
     await test.step(`Enter and select the ${fieldName}: ${location}`, async () => {
       // Roadtrippers' homepage autocomplete responds to per-character keyboard events.
-      // await input.fill(''); - DELETE IF TESTS PASS
       await input.pressSequentially(location, { delay: 75 });
 
       const suggestion = this.page

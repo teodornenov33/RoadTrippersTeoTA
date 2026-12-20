@@ -21,7 +21,7 @@ export interface TripDetailsMockDiagnostics {
  * Registers a single context-level API router before the planner popup is opened.
  * The route applies to new pages in this BrowserContext, including the planner tab.
  */
-export async function mockTripDetailsApi(page: Page): Promise<TripDetailsMockDiagnostics> {
+export async function mockTripPlannerApis(page: Page): Promise<TripDetailsMockDiagnostics> {
   const context = page.context();
   const plannerOrigin = new URL(process.env.PLANNER_URL!).origin;
   const state = createInitialTripState();
@@ -35,11 +35,25 @@ export async function mockTripDetailsApi(page: Page): Promise<TripDetailsMockDia
 
   // Observe API traffic at the context level as well. This gives diagnostics
   // even when a request uses a different host or does not reach our route matcher.
+  const observedApiOrigins = new Set([
+    plannerOrigin,
+    'https://api2.roadtrippers.com',
+  ]);
+
   const requestListener = (request: Request): void => {
     const requestUrl = new URL(request.url());
-    if (requestUrl.pathname.startsWith('/api/v2/')) {
-      observedRequests.push(`${request.method()} ${requestUrl.origin}${requestUrl.pathname}`);
+
+    if (
+      !observedApiOrigins.has(requestUrl.origin) ||
+      !requestUrl.pathname.startsWith('/api/v2/')
+    ) {
+      return;
     }
+
+    observedRequests.push(
+      `Observed Roadtrippers API requests: ${observedRequests.join('; ') || '(none)'
+      }`,
+    );
   };
   context.on('request', requestListener);
 
@@ -113,7 +127,7 @@ export async function mockTripDetailsApi(page: Page): Promise<TripDetailsMockDia
           reject(
             new Error(
               `Timed out waiting for the trip-details response. ` +
-                `Observed planner API requests: ${observedRequests.join('; ') || '(none)'}`,
+              `Observed planner API requests: ${observedRequests.join('; ') || '(none)'}`,
             ),
           );
         }, timeoutMs);

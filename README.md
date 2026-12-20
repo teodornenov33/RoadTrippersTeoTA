@@ -49,7 +49,7 @@ The project retains `test`, `stage` and `prod` environment selection. Replace th
 ```powershell
 # Uses TEST_ENV from .env (defaults to test)
 # Run both browser engines in the selected environment
-npm run test:crossBrowser
+npm run test
 
 # Visible browser in the selected environment
 npm run test:headed:testEnv

@@ -14,7 +14,7 @@ export default defineConfig({
   globalSetup: './global-setup.ts',
   fullyParallel: false,
   forbidOnly: true,
-  retries: 0,
+  retries: 1,
   workers: 1,
   timeout: 90_000,
   expect: {

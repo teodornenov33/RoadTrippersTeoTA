@@ -45,7 +45,7 @@ Each environment uses `BASE_URL_*` and `PLANNER_URL_*` settings. `global-setup.t
 - Each test creates a fresh route in an unauthenticated browser context.
 - The suite does not assert that anonymous routes persist after the browser context closes.
 - Tests intentionally do not purchase memberships, start trials, book places, send invitations or delete trips.
-- Chromium runs sequentially by default. Cross-browser execution is available explicitly.
+- Chromium and Firefox are configured as the supported browser projects. Tests execute sequentially with one worker by default.
 
 ## Not in scope
 

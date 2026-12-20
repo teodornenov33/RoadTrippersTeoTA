@@ -7,7 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "test:crossBrowser": "playwright test",
+    "test": "playwright test",
     "test:headed": "playwright test --project=chromium --headed",
     "test:ui": "playwright test --ui",
     "test:debug": "playwright test --project=chromium --debug",
@@ -19,7 +19,7 @@
     "test:headed:testEnv": "cross-env TEST_ENV=test playwright test --project=chromium --headed",
     "test:headed:stageEnv": "cross-env TEST_ENV=stage playwright test --project=chromium --headed",
     "test:headed:prodEnv": "cross-env TEST_ENV=prod playwright test --project=chromium --headed",
-    "show-report": "playwright show-report",
+    "report": "playwright show-report",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

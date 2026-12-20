@@ -1,8 +1,8 @@
 export interface TripScenario {
   readonly startingPoint: string;
   readonly destination: string;
-  readonly firstStop: string | undefined;
-  readonly replacementFirstStop: string | undefined;
+  readonly firstStop: string;
+  readonly replacementFirstStop: string;
 }
 
 /** Public, non-personal locations used as deterministic route data. */

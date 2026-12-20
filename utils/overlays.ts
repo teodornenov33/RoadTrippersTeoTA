@@ -15,7 +15,7 @@ export async function acceptCookiesIfPresent(page: Page): Promise<void> {
   const cookieBanner = page.getByRole('alertdialog', { name: COOKIE_BANNER_NAME });
 
   try {
-    await cookieBanner.waitFor({ state: 'visible'});
+    await cookieBanner.waitFor({ state: 'visible', timeout: 5000});
   } catch {
     return;
   }
@@ -59,7 +59,7 @@ export async function dismissWelcomeDialogIfPresent(page: Page): Promise<void> {
 
   try {
     // The map displays this first-use dialog shortly after the trip is loaded.
-    await welcomeSection.waitFor({ state: 'visible'});
+    await welcomeSection.waitFor({ state: 'visible', timeout: 5000});
   } catch {
     // Returning sessions may already have dismissed the onboarding dialog.
     return;
