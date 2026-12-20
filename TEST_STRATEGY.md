@@ -2,18 +2,29 @@
 
 ## Objective
 
-Demonstrate maintainable Playwright + TypeScript automation against Roadtrippers' central workflow: creating a road-trip route and managing its itinerary. Keep the automated scope deliberately small and high-value.
+Demonstrate maintainable Playwright + TypeScript automation against Roadtrippers' central workflow: creating a road-trip route and managing its trip plan. Tests are grouped by the trip-planning approach and currently exercise the public planner without signing in.
 
-## Implemented tests
+## Spec organization
+
+| Spec | Scope | Status |
+|---|---|---|
+| `PlanOnYourOwn.spec.ts` | Create a trip; replace an intermediate waypoint while preserving the endpoints | Implemented — 2 tests |
+| `PlanWithAutopilot.spec.ts` | Autopilot trip-planning journeys | Placeholder — scenarios not yet implemented |
+
+## Implemented Plan On Your Own tests
 
 | # | Scenario | Main assertion |
 |---:|---|---|
-| 1 | Create a Quick Start trip | The planner opens with the selected start and destination |
-| 2 | Add a waypoint | The searched place appears in the itinerary |
-| 3 | Remove a waypoint | The removed place disappears while the route endpoints remain |
-| 4 | Reorder waypoints | The dragged stop appears before the target stop in the itinerary |
-| 5 | Rename a trip | The updated name appears in Trip Settings / trip header |
-| 6 | Reopen a trip | The route and added waypoint are still present |
+| 1 | Create a trip | The starting point and destination are visible in the trip plan |
+| 2 | Add an initial waypoint, then replace it | The original stop disappears; the replacement appears between the route endpoints |
+
+The second test first adds its initial waypoint as a separate named Playwright step. It then calls the reusable `replaceStopInTripPlanStep(currentStop, replacementStop)` function from `test-steps/tripPlannerSteps.ts`, which removes the selected stop and adds its replacement under one parent step with detailed nested actions. The removal is verified before the replacement is added.
+
+Each add action waits for the success toast (`Added to your trip`) to appear and disappear before continuing. It then verifies that the added location is displayed between the starting point and destination in the trip plan. Removing a waypoint is verified by checking that its trip plan label disappears.
+
+## Free-plan scope
+
+Manual exploration confirmed a three-point route limit in the unauthenticated flow: one starting point, one destination and one intermediate stop. The tests therefore stay within that limit.
 
 ## Environments
 
@@ -23,34 +34,42 @@ The project supports three targets selected by `TEST_ENV`:
 - `stage` — staging/pre-production environment.
 - `prod` — live Roadtrippers website and map planner.
 
-Each environment has its own `BASE_URL_*`, `PLANNER_URL_*`, `ROADTRIPPERS_USERNAME_*`, and `ROADTRIPPERS_PASSWORD_*` settings. The production URL is configured explicitly; no production-domain blocking guard is applied. Test and stage URLs must be filled with the actual environment URLs before use.
+Each environment uses `BASE_URL_*` and `PLANNER_URL_*` settings. `global-setup.ts` validates the selected environment and both URLs once before the test workers start, then exposes the resolved `BASE_URL` and `PLANNER_URL` values to the tests and shared utilities. No account credentials or authentication state are required. The production URL is configured explicitly; no production-domain blocking guard is applied. Test and stage URLs are placeholders and only serve as examples of the structure.
 
 ## Test data and side effects
 
 - Origin: Seattle, Washington.
 - Destination: Portland, Oregon.
-- Additional stops: Olympia and Tacoma, Washington.
-- Each test creates its own trip in the authenticated account.
-- Waypoint changes and trip renaming may be automatically synchronized by the application. The test framework cannot promise those interactions are local-only or unsaved.
-- Tests intentionally do not delete trips. This avoids destructive cleanup and leaves evidence to inspect manually. Use a disposable account and manually clean its test data only when appropriate.
-- Chromium runs sequentially by default. Cross-browser execution is available explicitly and may create separate test data in each browser session.
+- First waypoint: Olympia, Washington.
+- Replacement waypoint: Tacoma, Washington.
+- Each test creates a fresh route in an unauthenticated browser context.
+- The suite does not assert that anonymous routes persist after the browser context closes.
+- Tests intentionally do not purchase memberships, start trials, book places, send invitations or delete trips.
+- Chromium and Firefox are configured as the supported browser projects. Tests execute sequentially with one worker by default.
 
 ## Not in scope
 
-Membership purchase, free-trial activation, checkout, bookings, invitations, account deletion, trip deletion, load/stress testing, and unrelated account settings.
+Authentication, saved-trip reopening, trip renaming, waypoint reordering, membership purchase, free-trial activation, checkout, bookings, invitations, account deletion, trip deletion, load/stress testing and unrelated account settings.
 
 ## Automation approach
 
 - Use Page Object Model for the homepage launcher and map planner.
-- Prefer accessible roles and labels over brittle CSS/XPath selectors.
-- Use the `authenticatedPage` fixture to log in through the UI before each test. Read environment-specific credentials from the local `.env` file; never store credentials in the repository. The fixture obtains the login form through `LoginPage` and then makes the authenticated browser page available to the page objects.
-- Assert itinerary content and order rather than map tiles or pixel positions.
-- Keep traces, screenshots, and videos on failure for diagnostics.
-- Keep tests sequential by default to limit write traffic against a single account.
+- Keep planner selectors and page-specific context in the single `TripPlannerPage.ts` file.
+- Put named Playwright `test.step()` sections in `test-steps/tripPlannerSteps.ts`; the spec calls these steps to describe user journeys.
+- Put reusable planner interactions and assertions used by those steps in `utils/tripPlannerUtils.ts`.
+- Add named Playwright `test.step()` sections around user-visible actions so the Playwright UI and HTML report show a readable, nested journey.
+- Use Playwright's default isolated page/context per test; do not create or reuse authenticated storage state.
+- Prefer accessible roles and labels over brittle CSS/XPath selectors; use the planner's supplied `data-test-id` attributes for the stop-search controls and exact Places autocomplete result.
+- Handle the Customer.io promotional modal, OneTrust cookie banner and planner welcome dialog through shared utilities.
+- Use route mocking for the trip-details GET, autocomplete GET and waypoint POST/DELETE calls to avoid Cloudflare challenge responses.
+- Match the captured add-waypoint API response contract: existing waypoint records with updated links stay in `changes.waypoints`; the newly created waypoint is returned separately as `waypoint`.
+- Assert visible trip plan labels and their displayed order rather than relying on map tiles or screenshot comparisons.
+- Keep traces, screenshots and videos on failure for diagnostics.
+- Keep tests sequential by default to limit write traffic against the live service.
 
 ## Known validation gap
 
-Roadtrippers documents the high-level desktop workflow: choose an origin and destination, choose Quick Start / Plan on your own, advance through optional trip questions, launch the map itinerary, add stops, remove or drag waypoints, edit trip details, and reopen trips from My Trips. The exact accessible names and DOM structure of the interactive planner still need confirmation in a headed run for each environment. Update Page Object locators if the live UI labels differ; do not hide locator failures with broad selectors or arbitrary sleeps.
+The planner's trip-plan UI structure can change. The displayed-order assertion compares the vertical positions of the visible start, stop and destination labels; confirm this in a headed run if Roadtrippers changes the layout. The route mocks validate frontend handling against captured response shapes and do not validate live backend routing calculations.
 
 ## Reference material
 

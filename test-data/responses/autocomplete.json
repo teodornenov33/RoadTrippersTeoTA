@@ -1,0 +1,76 @@
+{
+  "olympia": {
+    "items": [
+      {
+        "type": "city",
+        "data": {
+          "id": 27675,
+          "name": "Olympia",
+          "country": {
+            "abbreviation": "US",
+            "name": "United States"
+          },
+          "state": {
+            "abbreviation": "WA",
+            "name": "Washington"
+          },
+          "loc": [
+            -122.89305555556,
+            47.0425
+          ],
+          "path": "/regions/olympia-wa",
+          "region_id": 668,
+          "region_slug": "olympia-wa",
+          "url": "https://maps.roadtrippers.com/regions/olympia-wa"
+        }
+      },
+      {
+        "type": "city",
+        "data": {
+          "id": 4798,
+          "name": "Olympia Heights",
+          "country": {
+            "abbreviation": "US",
+            "name": "United States"
+          },
+          "state": {
+            "abbreviation": "FL",
+            "name": "Florida"
+          },
+          "loc": [
+            -80.345,
+            25.726388888889
+          ]
+        }
+      }
+    ]
+  },
+  "tacoma": {
+    "items": [
+      {
+        "type": "city",
+        "data": {
+          "id": 90000001,
+          "name": "Tacoma",
+          "country": {
+            "abbreviation": "US",
+            "name": "United States"
+          },
+          "state": {
+            "abbreviation": "WA",
+            "name": "Washington"
+          },
+          "loc": [
+            -122.459667,
+            47.251828
+          ],
+          "path": "/regions/tacoma-wa",
+          "region_slug": "tacoma-wa",
+          "url": "https://maps.roadtrippers.com/regions/tacoma-wa",
+          "region_id": 90000002,
+          "population": 219346
+        }
+      }
+    ]
+  }
+}
